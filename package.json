@@ -1,21 +1,23 @@
 {
   "name": "sadiqati-ai",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",
     "test": "node --test tests/*.test.mjs",
-    "android": "npm run build && npx cap sync android"
+    "android": "npm run build && npx cap sync android",
+    "gateway": "node gateway/server.mjs"
   },
   "dependencies": {
     "@capacitor/core": "^7.0.0",
     "@capacitor/android": "^7.0.0",
     "@capacitor/filesystem": "^7.0.0",
     "@capacitor-community/speech-recognition": "^7.0.1",
-    "@capacitor-community/text-to-speech": "^7.0.0",
-    "@modelcontextprotocol/sdk": "^1.25.0"
+    "@capacitor-community/text-to-speech": "6.1.0",
+    "@modelcontextprotocol/sdk": "^1.25.0",
+    "zod": "^3.25.0"
   },
   "devDependencies": {
     "@capacitor/cli": "^7.0.0",
