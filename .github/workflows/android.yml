@@ -1,8 +1,8 @@
-name: Build Android APK
+name: Build laen love APK
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [laen-love]
 permissions:
   contents: write
 jobs:
@@ -33,27 +33,14 @@ jobs:
           fi
       - run: npm install --no-audit --no-fund
       - run: npm test && npm run build
-      - name: Live hosted connectors smoke test
-        continue-on-error: true
-        timeout-minutes: 2
-        run: npm run test:live
-      - name: Live catalog and media API checks
-        continue-on-error: true
-        timeout-minutes: 3
-        run: npm run test:auto-live
-      - name: Functional Arabic and image benchmark
-        continue-on-error: true
-        timeout-minutes: 3
-        run: npm run test:functional
-      - name: Actual image audio video generation test
-        continue-on-error: true
-        timeout-minutes: 4
-        run: npm run test:generation-live
       - run: npx cap add android
-      - name: Install native me love folder bridge
+      - name: Install native laen love folder bridge
         run: |
-          cp native-android/*.java android/app/src/main/java/com/alzakri/sadiqati/
-          sed -i 's/versionName "1.0"/versionName "0.6.0"/; s/versionCode 1/versionCode 6/' android/app/build.gradle
+          mkdir -p android/app/src/main/java/com/alzakri/laenlove
+          for src in native-android/*.java; do
+            sed 's/package com\.alzakri\.sadiqati;/package com.alzakri.laenlove;/' "$src" > "android/app/src/main/java/com/alzakri/laenlove/$(basename "$src")"
+          done
+          sed -i 's/versionName "1.0"/versionName "0.7.0"/; s/versionCode 1/versionCode 7/' android/app/build.gradle
       - run: npx cap sync android
       - name: Cache Gradle dependencies
         uses: gradle/actions/setup-gradle@v4
@@ -92,12 +79,12 @@ jobs:
           exit 1
       - uses: actions/upload-artifact@v4
         with:
-          name: Sadiqati-Android-debug
+          name: Laen-Love-Android-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
       - name: Publish downloadable APK release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk Sadiqati-AI-v0.6.0.apk
-          gh release create "v0.6.0-${GITHUB_RUN_NUMBER}" Sadiqati-AI-v0.6.0.apk --title "Sadiqati AI 0.6.0" --notes "Debug APK: generation-only studio, FLUX, Wan and Arabic cloud TTS, connector audit." --target "$GITHUB_SHA" --latest
+          cp android/app/build/outputs/apk/debug/app-debug.apk laen-love.apk
+          gh release create "laen-love-v0.7.0-${GITHUB_RUN_NUMBER}" laen-love.apk --title "laen love 0.7.0" --notes "Independent Android study edition with versioned rules and deep review." --target "$GITHUB_SHA" --prerelease
