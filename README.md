@@ -47,3 +47,6 @@
 
 ## 0.3.0 Remote-first
 Default hosted AI Horde chat/image (anonymous shared quota), Exa search MCP, GitMCP docs, optional OpenRouter free models with user key. Old localhost default entries removed on first migration; custom entries preserved. Network services receive prompts and relevant context; volunteer inference is not guaranteed confidential. No verified keyless hosted AI video provider included. Live tests report availability independently of APK build; unit tests use mocked network.
+
+## 0.4.0 Automatic connector manager
+Automatic startup/foreground checks of curated connectors, five-minute checks while open, sequential failover with cooldown and latency preference, and up to 1,000 deduplicated MCP registry listings (not 1,000 verified free APIs). Pollinations Classic adds free rate-limited chat/image; no automatic payments. Openverse and Commons are media discovery, not generation. No verified no-key free hosted video or TTS generation provider added. Registry discovery is metadata only, no arbitrary package installation or tool execution. Health probes avoid generating images or calling paid services in the background. The app still requires network access, provider availability, and any required authorization.

@@ -37,6 +37,10 @@ jobs:
         continue-on-error: true
         timeout-minutes: 2
         run: npm run test:live
+      - name: Live catalog and media API checks
+        continue-on-error: true
+        timeout-minutes: 3
+        run: npm run test:auto-live
       - run: npx cap add android && npx cap sync android
       - name: Cache Gradle dependencies
         uses: gradle/actions/setup-gradle@v4
