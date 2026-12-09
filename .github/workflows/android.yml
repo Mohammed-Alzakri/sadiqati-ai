@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
 permissions:
-  contents: read
+  contents: write
 jobs:
   android:
     runs-on: ubuntu-latest
@@ -41,7 +41,16 @@ jobs:
         continue-on-error: true
         timeout-minutes: 3
         run: npm run test:auto-live
-      - run: npx cap add android && npx cap sync android
+      - name: Functional Arabic and image benchmark
+        continue-on-error: true
+        timeout-minutes: 3
+        run: npm run test:functional
+      - run: npx cap add android
+      - name: Install native me love folder bridge
+        run: |
+          cp native-android/*.java android/app/src/main/java/com/alzakri/sadiqati/
+          sed -i 's/versionName "1.0"/versionName "0.5.0"/; s/versionCode 1/versionCode 5/' android/app/build.gradle
+      - run: npx cap sync android
       - name: Cache Gradle dependencies
         uses: gradle/actions/setup-gradle@v4
       - name: Build debug APK with Maven Central fallback
@@ -82,3 +91,9 @@ jobs:
           name: Sadiqati-Android-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+      - name: Publish downloadable APK release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk Sadiqati-AI-v0.5.0.apk
+          gh release create "v0.5.0-${GITHUB_RUN_NUMBER}" Sadiqati-AI-v0.5.0.apk --title "Sadiqati AI 0.5.0" --notes "Debug APK: me love folder, Arabic voice selection, connector audit." --target "$GITHUB_SHA" --latest

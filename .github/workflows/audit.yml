@@ -1,0 +1,26 @@
+name: Hosted connector audit
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 4 * * *'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - run: npm run test:functional | tee functional-audit.txt
+      - run: npm run test:auto-live | tee registry-audit.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: daily-connector-audit
+          path: |
+            functional-audit.txt
+            registry-audit.txt
