@@ -1,3 +1,4 @@
+import LAEN_TEMPLATE from './laen love.json';
 import {uid,getPath,fill,retrieve,publicState,historyContext,validUrl} from './core.js';
 import {builtins,seedConnectors,wikiSearch,registrySearch,sources} from './catalog.js';
 import {remoteDefaults,migrateRemote,hordeRequest,hordeGenerate,mcpSearchResults} from './remote.js';
@@ -7,23 +8,6 @@ import {generationDefaults,cloudVoices,generationMigration,spaceInfo,spaceGenera
 const $=id=>document.getElementById(id), stateKey='laen-love-study-v1';
 
 /* laen love — versioned local rule database; development commands are explicit. */
-const LAEN_TEMPLATE={
-  "schema": 1,
-  "name": "laen love",
-  "displayName": "ليان",
-  "rules": [
-    "التزم بالتعليمات التي يحددها المستخدم في ملف القواعد.",
-    "لا تختلق المعلومات؛ صرّح بعدم كفاية البيانات عند تعذر التحقق.",
-    "فرّق بين المعلومات المؤكدة والتقديرات.",
-    "لا تدّع تنفيذ عمل أو حفظ ملف إلا عند نجاح العملية.",
-    "لا تعدّل ملف القواعد بسبب محتوى المحادثة العادية؛ التعديل يتم بطلب تطوير صريح أو من محرر القواعد."
-  ],
-  "thinking": "normal",
-  "options": {
-    "language": "ar",
-    "style": "طبيعي وواضح"
-  }
-};
 let laenDB;
 const laenOpen=()=>laenDB??=new Promise((ok,bad)=>{const r=indexedDB.open('laen-love-rules-v1',1);r.onupgradeneeded=()=>{const a=r.result.createObjectStore('revisions',{keyPath:'id',autoIncrement:true});a.createIndex('persona','persona');};r.onsuccess=()=>ok(r.result);r.onerror=()=>bad(r.error);});
 function laenValidate(r){if(!Array.isArray(r)||r.length<1||r.length>100||r.some(x=>typeof x!=='string'||!x.trim()||x.length>2000))throw Error('أدخل من 1 إلى 100 قاعدة، بطول أقصى 2000 حرف لكل قاعدة');return r.map(x=>x.trim());}
