@@ -1,0 +1,8 @@
+node_modules/
+dist/
+android/
+.env*
+*.apk
+ذاكرتي/
+الصور/
+الفيديوهات/

@@ -1,0 +1,7 @@
+export const uid=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);
+export function getPath(obj,path){return path?path.split('.').reduce((v,k)=>v?.[k],obj):obj;}
+export function fill(value,vars){if(typeof value==='string')return value.replace(/\{\{(\w+)\}\}/g,(_,k)=>String(vars[k]??''));if(Array.isArray(value))return value.map(v=>fill(v,vars));if(value&&typeof value==='object')return Object.fromEntries(Object.entries(value).map(([k,v])=>[k,fill(v,vars)]));return value;}
+export function retrieve(query,notes,limit=8){const tokens=s=>new Set(String(s).normalize('NFKC').toLowerCase().replace(/[\u064b-\u065f]/g,'').match(/[\p{L}\p{N}]{2,}/gu)||[]);const q=tokens(query);return notes.map(n=>({n,score:[...tokens(n.text)].filter(t=>q.has(t)).length})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,limit).map(x=>x.n.text);}
+export function publicState(s){const {connectors,...rest}=s;return {...rest,connectors:connectors.map(({key,...c})=>c)};}
+export function historyContext(thread,limit=24000){let n=0,out=[];for(const m of [...thread.messages].reverse()){if(!['user','assistant'].includes(m.role))continue;const content=String(m.text||'');if(n+content.length>limit&&out.length)break;out.unshift({role:m.role,content:content.slice(-limit)});n+=content.length;}return out;}
+export function validUrl(raw){const u=new URL(raw);if(!['https:','http:'].includes(u.protocol)||u.username||u.password)throw Error('رابط HTTP/HTTPS فقط');return u.toString();}

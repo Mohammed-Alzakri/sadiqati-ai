@@ -1,0 +1,14 @@
+{
+  "appId": "com.alzakri.sadiqati",
+  "appName": "صديقتي AI",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https",
+    "cleartext": true
+  },
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    }
+  }
+}
