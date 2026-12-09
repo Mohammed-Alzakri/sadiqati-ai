@@ -1,6 +1,6 @@
 {
   "name": "sadiqati-ai",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,7 +8,8 @@
     "build": "vite build",
     "test": "node --test tests/*.test.mjs",
     "android": "npm run build && npx cap sync android",
-    "gateway": "node gateway/server.mjs"
+    "gateway": "node gateway/server.mjs",
+    "test:live": "node tests/live-remote.mjs"
   },
   "dependencies": {
     "@capacitor/core": "^7.0.0",

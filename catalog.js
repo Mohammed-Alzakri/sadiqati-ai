@@ -1,4 +1,7 @@
 export const sources=[
+["AI Horde","https://github.com/Haidra-Org/AI-Horde","خدمة مجانية مستضافة للنص والصور"],
+["Exa MCP","https://github.com/exa-labs/exa-mcp-server","بحث الويب المستضاف مع حدود مجانية"],
+["GitMCP","https://github.com/idosal/git-mcp","وثائق المستودعات العامة عبر MCP"],
 ["MCP Registry","https://github.com/modelcontextprotocol/registry","السجل الرسمي للموصلات"],
 ["Awesome MCP Servers","https://github.com/punkpeye/awesome-mcp-servers","دليل مجتمعي"],
 ["Official MCP servers","https://github.com/modelcontextprotocol/servers","خوادم وأمثلة MCP"],

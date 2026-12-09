@@ -33,6 +33,10 @@ jobs:
           fi
       - run: npm install --no-audit --no-fund
       - run: npm test && npm run build
+      - name: Live hosted connectors smoke test
+        continue-on-error: true
+        timeout-minutes: 2
+        run: npm run test:live
       - run: npx cap add android && npx cap sync android
       - name: Cache Gradle dependencies
         uses: gradle/actions/setup-gradle@v4

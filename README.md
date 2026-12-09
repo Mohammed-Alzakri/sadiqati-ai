@@ -44,3 +44,6 @@
 - البحث الموسوعي Wikipedia مدمج ومفعّل دون مفتاح؛ ليس بحث ويب عامًا.
 - سجل MCP الرسمي قابل للبحث مع إضافة عناوين Streamable HTTP من الكتالوج؛ لا تثبّت الحزم تلقائيًا.
 - شغّل الخدمات المحلية: docker compose up -d ثم docker compose exec ollama ollama pull qwen2.5:3b ثم npm install و SEARXNG_URL=http://127.0.0.1:8080 npm run gateway. استخدم عنوان الخادم الفعلي من الهاتف؛ localhost يشير إلى الهاتف نفسه. للخادم الشبكي اضبط HOST وMCP_TOKEN واستخدم HTTPS أمامه. ComfyUI يحتاج تثبيتًا ونماذج وسير عمل خاصًا. المفاتيح لا تُحفظ في المستودع. المصادر ليست خدمات متصلة تلقائيًا ولا ضمانًا لمجانية مزوديها.
+
+## 0.3.0 Remote-first
+Default hosted AI Horde chat/image (anonymous shared quota), Exa search MCP, GitMCP docs, optional OpenRouter free models with user key. Old localhost default entries removed on first migration; custom entries preserved. Network services receive prompts and relevant context; volunteer inference is not guaranteed confidential. No verified keyless hosted AI video provider included. Live tests report availability independently of APK build; unit tests use mocked network.
