@@ -8,6 +8,7 @@ permissions:
 jobs:
   android:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -33,9 +34,43 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npm test && npm run build
       - run: npx cap add android && npx cap sync android
-      - name: Build debug APK
-        run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - name: Cache Gradle dependencies
+        uses: gradle/actions/setup-gradle@v4
+      - name: Build debug APK with Maven Central fallback
+        shell: bash
+        run: |
+          set -euo pipefail
+          chmod +x android/gradlew
+          cat > "$RUNNER_TEMP/central-mirror.gradle" <<'EOF'
+          def replaceCentral = { repositories ->
+            repositories.withType(org.gradle.api.artifacts.repositories.MavenArtifactRepository).all { repo ->
+              if (repo.url?.host in ['repo.maven.apache.org', 'repo1.maven.org']) {
+                repo.url = uri(System.getenv('CENTRAL_MIRROR'))
+              }
+            }
+          }
+          gradle.settingsEvaluated { settings ->
+            replaceCentral(settings.pluginManagement.repositories)
+            replaceCentral(settings.dependencyResolutionManagement.repositories)
+          }
+          gradle.beforeProject { project ->
+            replaceCentral(project.buildscript.repositories)
+            replaceCentral(project.repositories)
+          }
+          EOF
+          cd android
+          for mirror in https://maven-central.storage-download.googleapis.com/maven2 https://repo1.maven.org/maven2 https://repo.maven.apache.org/maven2; do
+            echo "Building with Maven Central endpoint: $mirror"
+            if CENTRAL_MIRROR="$mirror" ./gradlew --no-daemon --max-workers=2 -I "$RUNNER_TEMP/central-mirror.gradle" assembleDebug; then
+              test -s app/build/outputs/apk/debug/app-debug.apk
+              exit 0
+            fi
+            echo "Build failed with $mirror; trying next endpoint"
+            sleep 10
+          done
+          exit 1
       - uses: actions/upload-artifact@v4
         with:
           name: Sadiqati-Android-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
