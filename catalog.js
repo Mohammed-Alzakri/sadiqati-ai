@@ -1,4 +1,8 @@
 export const sources=[
+["FLUX.1 Schnell","https://huggingface.co/spaces/black-forest-labs/FLUX.1-schnell","توليد صور على ZeroGPU"],
+["Wan 2.2","https://huggingface.co/spaces/alexcheng0072/wan27-free-video-generator","توليد فيديو قصير على ZeroGPU"],
+["Nabra","https://huggingface.co/spaces/oddadmix/Nabra-82M-Demo","توليد صوت عربي"],
+["Multilingual TTS","https://huggingface.co/spaces/abidlabs/Multilingual-TTS","أصوات عربية متعددة"],
 ["AI Horde","https://github.com/Haidra-Org/AI-Horde","خدمة مجانية مستضافة للنص والصور"],
 ["Exa MCP","https://github.com/exa-labs/exa-mcp-server","بحث الويب المستضاف مع حدود مجانية"],
 ["GitMCP","https://github.com/idosal/git-mcp","وثائق المستودعات العامة عبر MCP"],

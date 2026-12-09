@@ -53,3 +53,6 @@ Automatic startup/foreground checks of curated connectors, five-minute checks wh
 
 ## 0.5.0 me love
 Select an existing `me love` directory with Android Storage Access Framework. The app creates missing folders, writes immutable timestamped snapshots and reads existing app snapshots. Private Habibi has separate personas, memory, media, and selected instruction files; cloud use is optional and not guaranteed private. Functional audit validates Arabic output and image bytes. Scheduled CI audit records results without automatically modifying production code. Voices enumerate the system TTS engine. No guaranteed free cloud video generation or unrestricted provider access. Debug APK signatures may vary between runners; keep the folder before reinstalling.
+
+## 0.6.0 Generation only
+Removed licensed media retrieval UI and built-in search connectors. Direct public Gradio Space generation adapters for FLUX.1 Schnell, Wan 2.2, Nabra Arabic and Multilingual TTS. Public quotas and cold starts apply. The actual live-generation test verifies API schema, job result, media download and file signature. Optional Cloudflare Free-plan FLUX requires account ID and user token. Comfy Router Nano Banana Pro 3 is paid, disabled, and excluded from automatic routing. No paid usage authorized. No guaranteed unlimited public generation. Preserve `me love` snapshots.

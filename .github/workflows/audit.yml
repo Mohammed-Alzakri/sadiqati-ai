@@ -18,9 +18,13 @@ jobs:
       - run: npm test
       - run: npm run test:functional | tee functional-audit.txt
       - run: npm run test:auto-live | tee registry-audit.txt
+      - name: Actual media generation audit
+        continue-on-error: true
+        run: npm run test:generation-live | tee generation-audit.txt
       - uses: actions/upload-artifact@v4
         with:
           name: daily-connector-audit
           path: |
             functional-audit.txt
             registry-audit.txt
+            generation-audit.txt
