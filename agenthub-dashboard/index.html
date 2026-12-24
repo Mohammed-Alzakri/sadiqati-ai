@@ -111,6 +111,7 @@ let busy=false,meeting=false,reading=false,listening=false,mic=null,active='لي
 try{photos=JSON.parse(localStorage.getItem('2027m-avatars')||'{}')}catch(e){}
 try{conversation=JSON.parse(localStorage.getItem('2027m-chat')||'[]')}catch(e){}
 if(!Array.isArray(conversation))conversation=[];
+context=conversation.filter(m=>m.kind!=='handoff'&&m.kind!=='tool'&&m.kind!=='error').slice(-12).map(m=>({role:m.agent==='أنت'?'user':'assistant',content:m.agent==='أنت'?m.text:m.agent+': '+m.text}));
 function iconize(){if(window.lucide)window.lucide.createIcons()}
 function face(name){const f=TEAM.find(x=>x[0]===name);return photos[name]?'<img src="'+photos[name]+'" alt="">':name[0]}
 function teamView(){let s='';TEAM.forEach(a=>{const selected=a[0]===active?' selected':'';s+='<div class="person'+selected+'" role="button" tabindex="0" onclick="mention(&quot;'+a[0]+'&quot;)" onkeydown="if(event.key===&quot;Enter&quot;)mention(&quot;'+a[0]+'&quot;)"><span class="face">'+face(a[0])+'</span><span class="person-info"><strong>'+a[0]+' · '+a[1]+'</strong><small>'+a[2]+'</small></span><span class="dot" title="ليست خدمة مستقلة"></span><button title="إضافة صورة" class="glass icon" style="width:25px;height:25px;border-radius:9px" onclick="event.stopPropagation();chooseAvatar(&quot;'+a[0]+'&quot;)"><i data-lucide="image-plus" style="width:12px"></i></button></div>'});$('teamList').innerHTML=s;iconize()}
