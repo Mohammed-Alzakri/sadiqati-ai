@@ -74,7 +74,9 @@ def speak(prompt,history=None,max_tokens=110,on_token=None,deep=False,name=None,
   for msg in reversed(messages):
    if msg["role"]=="user":
     msg["images"]=[image];break
- else:model=select_model(deep,name)
+ else:
+  available=installed_models()
+  model="huihui_ai/dolphin3-abliterated:latest" if name=="ريهام" and "huihui_ai/dolphin3-abliterated:latest" in available else select_model(deep,name)
  payload={"model":model,"stream":True,"keep_alive":"0","messages":messages,"options":{"num_predict":max_tokens,"num_ctx":2048 if not deep else 3072,"num_thread":3,"temperature":0.45}}
  if model.startswith("qwen3") or model.startswith("deepseek-r1"):payload["think"]=False
  req=urllib.request.Request(OLLAMA+"/api/chat",json.dumps(payload,ensure_ascii=False).encode(),{"Content-Type":"application/json"})
