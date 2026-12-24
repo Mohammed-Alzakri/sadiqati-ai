@@ -430,6 +430,9 @@ class Handler(BaseHTTPRequestHandler):
     self.end_headers();self.wfile.write(data)
    except: self.send_error(404)
    return
+  if p=="/api/voices":
+   voice_map={"ليان":0,"سارة":2,"نور":4,"جنى":6,"روان":4,"لمى":6,"تالا":2,"رغد":0,"هيا":6,"دانا":4,"ميس":2,"رنا":0,"شهد":6,"نوف":2,"ريم":4,"ريهام":0}
+   return self.send_json(200,{"engine":"tiny-voca-arabic-v2.1","native_dialects":False,"female_voices":4,"assistants":[{"name":n,"dialect_style":DIALECTS.get(n,"عربية"),"voice_id":voice_map.get(n,0)} for n in BY_NAME]})
   if p=="/api/team":
    return self.send_json(200,{"team":[{"name":a,"role":b,"skills":c,"model":select_model(name=a)} for a,b,c in TEAM]})
   if p in ("/","/index.html"):
@@ -447,9 +450,9 @@ class Handler(BaseHTTPRequestHandler):
     if not 0<n<=1800:return self.send_json(413,{"error":"النص طويل"})
     d=json.loads(self.rfile.read(n))
     name=str(d.get("speaker","ليان"))
-    female=(0,2,4,6)
-    agents=list(BY_NAME)
-    voice=female[(agents.index(name) if name in agents else 0)%4]
+    # Stable voice identity per assistant. Four distinct female timbres are available in the installed local model.
+    voice_map={"ليان":0,"سارة":2,"نور":4,"جنى":6,"روان":4,"لمى":6,"تالا":2,"رغد":0,"هيا":6,"دانا":4,"ميس":2,"رنا":0,"شهد":6,"نوف":2,"ريم":4,"ريهام":0}
+    voice=voice_map.get(name,0)
     body=json.dumps({"text":str(d.get("text",""))[:280],"voice":voice},ensure_ascii=False).encode()
     req=urllib.request.Request("http://127.0.0.1:8768/synthesize",body,{"Content-Type":"application/json"})
     with urllib.request.urlopen(req,timeout=80) as r:audio=r.read(4000000)
