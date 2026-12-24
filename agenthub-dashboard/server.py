@@ -312,7 +312,8 @@ def riham_save(token,text):
  with riham_conn() as c:
   c.execute("INSERT INTO memory(owner,text,created) VALUES(?,?,?)",(owner,text[:500],int(time.time())))
   c.execute("DELETE FROM memory WHERE owner=? AND seq NOT IN (SELECT seq FROM memory WHERE owner=? ORDER BY seq DESC LIMIT 80)",(owner,owner))
-\nclass Handler(BaseHTTPRequestHandler):
+
+class Handler(BaseHTTPRequestHandler):
  def send_json(self,status,obj):
   raw=json.dumps(obj,ensure_ascii=False).encode("utf-8")
   self.send_response(status);self.send_header("Content-Type","application/json; charset=utf-8");self.send_header("Cache-Control","no-store");self.send_header("Content-Length",str(len(raw)));self.send_header("X-Content-Type-Options","nosniff");self.end_headers();self.wfile.write(raw)
