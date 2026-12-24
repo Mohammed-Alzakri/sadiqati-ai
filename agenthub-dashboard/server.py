@@ -449,7 +449,7 @@ class Handler(BaseHTTPRequestHandler):
      result={"agent":"ريهام","role":"المساعدة الشخصية المتعلمة","kind":"reply","text":"تم حفظ وضع "+mode_key+" في قاعدة بيانات ريهام على VPS، وسأستخدمه في المحادثات التالية."}
      if d.get("stream") is True:
       self.send_response(200);self.send_header("Content-Type","application/x-ndjson; charset=utf-8");self.send_header("Connection","close");self.end_headers()
-      self.wfile.write((json.dumps(result,ensure_ascii=False)+"\\n").encode());self.close_connection=True;return
+      self.wfile.write((json.dumps(result,ensure_ascii=False)+chr(10)).encode());self.close_connection=True;return
      return self.send_json(200,{"messages":[result],"saved":True,"mode":mode_key})
     saved_mode=riham_mode_get(token)
     if saved_mode:memory=["وضع ريهام الحالي: "+saved_mode+". "+RIHAM_MODES.get(saved_mode,"")]+memory
