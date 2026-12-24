@@ -46,7 +46,7 @@ button{color:inherit}.app{height:100vh;height:100dvh;display:grid;grid-template-
 @media(max-width:720px){.app{display:block}.sidebar{position:fixed;inset:0 auto 0 0;width:min(83vw,310px);transform:translateX(-105%);transition:transform .2s;z-index:30;box-shadow:0 0 70px #0008}.sidebar.open{transform:none}.menu-cover.open{display:block;position:fixed;inset:0;background:#020812a8;z-index:20}.main{height:100dvh}.mobile-only{display:inline-flex}.header{min-height:66px;padding:9px 12px}.chat-title .face{height:39px;width:39px}.chat-title strong{font-size:12px}.glass.meeting{padding:9px 10px;font-size:0}.glass.meeting svg{width:19px;height:19px}.header-actions{gap:5px}.chat-scroll{padding:15px 11px}.intro{margin-top:8vh;padding:20px 18px}.intro h1{font-size:18px}.entry{max-width:98%;gap:6px}.entry .face.avatar-small{width:28px;height:28px}.entry-body{padding:11px 12px}.composer-shell{padding:9px 9px calc(9px + env(safe-area-inset-bottom))}.composer-meta{font-size:9px}.composer .glass.icon{width:37px;height:37px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
-</head>
+<link rel="stylesheet" href="/photo-studio.css"></head>
 <body>
 <div class="app">
 <div class="menu-cover" id="cover" onclick="toggleDrawer(false)"></div>
@@ -63,7 +63,7 @@ button{color:inherit}.app{height:100vh;height:100dvh;display:grid;grid-template-
    <div class="face" id="leaderFace">ل</div>
    <div><strong>ليان · المديرة العامة</strong><small><span class="online" id="health">●</span> <span id="healthText">فحص الاتصال بالنموذج...</span></small></div>
   </div>
-  <div class="header-actions">
+  <div class="header-actions"><button class="glass icon" title="مساعد الصور الخاص" aria-label="مساعد الصور الخاص" onclick="openImageStudio()"><i data-lucide="image"></i></button>
    <button class="glass meeting" id="meetingBtn" title="بدء اجتماع صوتي" onclick="toggleMeeting()"><i data-lucide="headphones"></i> اجتماع صوتي</button>
    <button class="glass icon" id="soundBtn" title="تشغيل أو إيقاف قراءة الردود" onclick="toggleSound()" aria-label="قراءة الردود"><i data-lucide="volume-2"></i></button>
   </div>
@@ -116,7 +116,7 @@ function iconize(){if(window.lucide)window.lucide.createIcons()}
 function face(name){const f=TEAM.find(x=>x[0]===name);return photos[name]?'<img src="'+photos[name]+'" alt="">':name[0]}
 function teamView(){let s='';TEAM.forEach(a=>{const selected=a[0]===active?' selected':'';s+='<div class="person'+selected+'" role="button" tabindex="0" onclick="mention(&quot;'+a[0]+'&quot;)" onkeydown="if(event.key===&quot;Enter&quot;)mention(&quot;'+a[0]+'&quot;)"><span class="face">'+face(a[0])+'</span><span class="person-info"><strong>'+a[0]+' · '+a[1]+'</strong><small>'+a[2]+'</small></span><span class="dot" title="ليست خدمة مستقلة"></span><button title="إضافة صورة" class="glass icon" style="width:25px;height:25px;border-radius:9px" onclick="event.stopPropagation();chooseAvatar(&quot;'+a[0]+'&quot;)"><i data-lucide="image-plus" style="width:12px"></i></button></div>'});$('teamList').innerHTML=s;iconize()}
 function toggleDrawer(open){$('sidebar').classList.toggle('open',open);$('cover').classList.toggle('open',open)}
-function mention(n){active=n;teamView();toggleDrawer(false);const input=$('input');input.value=(input.value.trim()?input.value.trim()+' ':'')+'يا '+n+'، ';input.focus();growInput()}
+function mention(n){if(n==="جنى"&&window.openImageStudio){toggleDrawer(false);window.openImageStudio();return}active=n;teamView();toggleDrawer(false);const input=$('input');input.value=(input.value.trim()?input.value.trim()+' ':'')+'يا '+n+'، ';input.focus();growInput()}
 function chooseAvatar(n){avatarPick=n;$('avatarFile').click()}
 function avatarChanged(e){const f=e.target.files[0];if(!f)return;if(f.size>8*1024*1024){toast('الصورة كبيرة جدًا');return}let u=URL.createObjectURL(f),image=new Image();image.onload=()=>{let c=document.createElement('canvas');c.width=c.height=180;let factor=Math.max(180/image.width,180/image.height);c.getContext('2d').drawImage(image,(180-image.width*factor)/2,(180-image.height*factor)/2,image.width*factor,image.height*factor);photos[avatarPick]=c.toDataURL('image/webp',.81);try{localStorage.setItem('2027m-avatars',JSON.stringify(photos))}catch(e){toast('لا يمكن حفظ الصورة في هذا المتصفح')}URL.revokeObjectURL(u);teamView();refreshFaces()};image.src=u;e.target.value=''}
 function refreshFaces(){$('leaderFace').innerHTML=face('ليان');conversation.forEach((m,i)=>{const x=document.querySelector('[data-message-id="'+i+'"] .face');if(x&&m.agent!=='أنت')x.innerHTML=face(m.agent)})}
@@ -148,4 +148,4 @@ function toggleMeeting(){meeting=!meeting;$('meetingBtn').classList.toggle('acti
 async function health(){try{const r=await fetch('/api/health',{cache:'no-store'});const d=await r.json();const label=r.ok&&d.ok?'النموذج المحلي يعمل · '+d.model:'النموذج غير متصل';$('healthText').textContent=label;$('sidebarHealth').textContent=label;$('health').classList.toggle('online',r.ok&&d.ok)}catch(e){$('healthText').textContent='تعذر التحقق من النموذج';$('sidebarHealth').textContent='تعذر التحقق من النموذج'}}
 teamView();refreshFaces();replay();iconize();health();setInterval(health,60000);$('input').focus();
 </script>
-</body></html>
+<script src="/photo-studio.js"></script></body></html>
