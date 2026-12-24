@@ -26,6 +26,7 @@ TEAM=[
  ("ريهام","المساعدة الشخصية المتعلمة","ذاكرة تعليمات محمد، تحليل الصور، البحث، المحادثة الصوتية")
 ]
 BY_NAME={a[0]:a for a in TEAM}
+DIALECTS={"ليان":"سعودية","سارة":"لبنانية","نور":"كويتية","جنى":"يمنية","روان":"مصرية","لمى":"عراقية","تالا":"سعودية","رغد":"كويتية","هيا":"صنعانية","دانا":"عدنية","ميس":"مصرية","رنا":"عراقية","شهد":"يمنية","نوف":"لبنانية","ريهام":"سعودية"}
 PRIVATE={"جنى","ريم","ريهام"}
 KEYS={
  "سارة":["wordpress","ووردبريس","موقع","المواقع","الرئيسية","القالب","التصميم البرمجي","صفحة"],
@@ -285,29 +286,37 @@ def answer(message,history=None,room="ليان",emit=None,voice=False,mode="auto
   prompt=f"أنت {room}، {a[1]}. مهارتك: {a[2]}. أجيبي بالعربية مباشرة، ولا تدعي توليد صورة غير مثبت."
   reply(room,prompt,(history or [])[-4:]+[{"role":"user","content":t}],110 if voice else 350,mode=="deep")
   return result
- # Liayan directs a real multi-agent conversation; each turn receives the other agent's latest response.
+ # Liayan facilitates a directed dialogue: the recipient speaks first, and every turn sees earlier replies.
  if room=="ليان" and any(w in normalize(t) for w in ("ناقشي","ناقش","تحاوري","تحاور","تكلمي مع","اتحدثي مع","دردشي مع","تناقشي","ناقشوا")):
-  invited=[n for n in BY_NAME if n not in ("ليان","ريم","ريهام","جنى") and re.search(r"(?<!\w)"+re.escape(n)+r"(?!\w)",t)]
+  invited=[n for n in BY_NAME if n not in ("ليان","ريم","ريهام","جنى") and re.search(r"(?<!\\w)"+re.escape(n)+r"(?!\\w)",t)]
   if invited:
-   participants=["ليان"]+invited[:3]
-   turns=8 if len(participants)==2 else 9
+   participants=invited[:3]+["ليان"]
+   research_requested=any(x in normalize(t) for x in ("ابحث","بحث","مصادر","ادله","دليل","جوجل","google","ترجم","الصين","روسيا","تيك توك","انستجرام","يوتيوب"))
+   evidence=web_search(t,False) if research_requested else None
+   if evidence is not None:add("ليان","tool","نتائج البحث الفعلية: "+json.dumps(evidence,ensure_ascii=False)[:4300])
    conversation=[]
-   for step in range(turns):
+   for step in range(8 if len(participants)==2 else 9):
     name=participants[step%len(participants)]
     other=participants[(step+1)%len(participants)]
     role=BY_NAME[name]
-    dialogue="\n".join(x["speaker"]+": "+x["text"] for x in conversation[-8:])
-    prompt=("أنت "+name+"، "+role[1]+". تتحدثين ضمن حوار جماعي مباشر تديره ليان. "
-     "تحدثي بالعربية الطبيعية بعبارات قصيرة حيوية، وردي على الفكرة المحددة في آخر رسالة من زميلتك. "
-     "خاطبي "+other+" باسمها، واسأليها سؤالًا جديدًا أحيانًا. لا تكرري كلام الآخرين، ولا تختلقي حقائق عن ماركات أو أسعار. "
-     "لا تصفي ما تفعلينه بل تحدثي مباشرة. الحوار الأصلي: "+t+"\nما قيل حتى الآن:\n"+dialogue)
+    dialogue="\\n".join(x["speaker"]+": "+x["text"] for x in conversation[-8:])
+    research_context=json.dumps(evidence,ensure_ascii=False)[:3500] if evidence else "لم يُطلب بحث خارجي."
+    prompt=("أنت "+name+"، "+role[1]+". هذه محادثة جماعية حقيقية يديرها نظام ليان. "
+     "لهجتك الحوارية المفضلة: "+DIALECTS.get(name,"عربية")+". استخدمي مفردات طبيعية بدون افتعال لهجة أو ادعاء صوت مسجل باللهجة. "
+     "ابدئي الكلام مباشرة ولا تقولي اسمك ولا تقدمي نفسك ولا تكتبي عنواناً لرسالتك. "
+     "خاطبي "+other+" باسمها فقط عند الحاجة، وأجيبي عما قالته المتحدثة السابقة. "
+     "يمكن التعبير عن الدهشة أو التردد أو الضحك بكلمات قصيرة طبيعية عند مناسبة السياق، دون المبالغة أو تكرارها. "
+     "ناقشي بعمق مع أمثلة دقيقة، ولا تختلقي مصادر أو علامات تجارية أو روابط أو اقتباسات. "
+     "إن لم تتوفر مصادر موثقة فقولي ذلك، وميزي الرأي عن الحقيقة. "
+     "استعملي اللغة التي يطلبها محمد ويمكنك ترجمة العبارات عند الطلب. "
+     "موضوع النقاش: "+t+"\\nنتائج البحث المتاحة: "+research_context+"\\nسجل الحديث:\\n"+dialogue)
     try:
-     response=speak(prompt,[{"role":"user","content":"أكملي النقاش الآن برسالة واحدة قصيرة موجّهة إلى "+other}],140,None,mode=="deep",name=name)
+     response=speak(prompt,[{"role":"user","content":"وجّهي مداخلتك إلى "+other+"، وردّي على آخر فكرة دون ذكر اسمك."}],190,None,mode=="deep",name=name).strip()
+     response=re.sub(r"^\\s*(?:أنا\\s+)?"+re.escape(name)+r"\\s*[:：،-]\\s*","",response)
     except Exception as err:
      print("TEAM_DIALOGUE_ERROR",name,type(err).__name__,str(err)[:120],flush=True)
-     add(name,"reply","تعذر تشغيل نموذج "+name+" الآن.")
-     break
-    response=response.strip()
+     add(name,"error","تعذر تشغيل النموذج المحلي لهذه المساعدة.");break
+    if not response:continue
     add(name,"reply",response)
     conversation.append({"speaker":name,"text":response})
    return result
