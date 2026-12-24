@@ -258,18 +258,18 @@ def answer(message,history=None,room="ليان",emit=None,voice=False,mode="auto
   add("ريم","reply","افتح محادثة ريم المشفرة من القائمة الجانبية.");return result
  if room=="ريهام":
   memories=[str(x)[:500] for x in (memory or []) if isinstance(x,str)][:80]
-  knowledge="\\n".join(memories)[:9500]
+  knowledge="\n".join(memories)[:9500]
   evidence={}
   if any(k in normalize(t) for k in ("ابحث","بحث","تحقق","معلومات حديثه","آخر الأخبار","اخر الاخبار")):
    evidence["search"]=web_search(t,False)
   if urls_in(t):evidence["websites"]={u:quick_site_check(u) for u in urls_in(t)}
-  if evidence:add(room,"tool","نتائج الأدوات الفعلية:\\n"+json.dumps(evidence,ensure_ascii=False)[:6500])
+  if evidence:add(room,"tool","نتائج الأدوات الفعلية:\n"+json.dumps(evidence,ensure_ascii=False)[:6500])
   prompt=("أنت ريهام، المساعدة الشخصية لمحمد، وهو مديرك وصاحب التعليمات. "
           "تحدثي بصيغة مؤنثة رقيقة وطبيعية، وتجنبي التكرار والمقدمات. "
           "نفذي تعليماته في حدود الأدوات الفعلية، ولا تدعي إنجازًا غير مثبت. "
           "استفيدي من الذاكرة المحفوظة، وميزي بين تفضيلاته والحقائق الخارجية. "
           "عند تحليل صورة صفي المرئي فقط واذكري عدم اليقين. "
-          "ذاكرة محمد وتعليماته:\\n"+knowledge+"\\nنتائج الأدوات:\\n"+json.dumps(evidence,ensure_ascii=False)[:4000])
+          "ذاكرة محمد وتعليماته:\n"+knowledge+"\nنتائج الأدوات:\n"+json.dumps(evidence,ensure_ascii=False)[:4000])
   try:
    h=(history or [])[-8:]+[{"role":"user","content":t}]
    response=speak(prompt,h,110 if voice else 450,None,mode=="deep",name=room,image=image)
@@ -409,9 +409,9 @@ class Handler(BaseHTTPRequestHandler):
     n=int(self.headers.get("Content-Length","0"))
     if not 0<n<=8500000:return self.send_json(413,{"error":"التسجيل كبير جدًا"})
     raw=self.rfile.read(n)
-    if not (raw[:4]==b"\\x1a\\x45\\xdf\\xa3" or raw[:4]==b"OggS" or raw[:4]==b"RIFF"):return self.send_json(400,{"error":"صيغة التسجيل غير مدعومة"})
+    if not (raw[:4]==b"\x1a\x45\xdf\xa3" or raw[:4]==b"OggS" or raw[:4]==b"RIFF"):return self.send_json(400,{"error":"صيغة التسجيل غير مدعومة"})
     boundary="----AgentHubSpeechBoundary"
-    body=("--"+boundary+"\\r\\nContent-Disposition: form-data; name=\\\"audio\\\"; filename=\\\"speech.webm\\\"\\r\\nContent-Type: audio/webm\\r\\n\\r\\n").encode()+raw+("\\r\\n--"+boundary+"--\\r\\n").encode()
+    body=("--"+boundary+"\r\nContent-Disposition: form-data; name=\\"audio\\"; filename=\\"speech.webm\\"\r\nContent-Type: audio/webm\r\n\r\n").encode()+raw+("\r\n--"+boundary+"--\r\n").encode()
     req=urllib.request.Request("http://127.0.0.1:8767/transcribe",body,{"Content-Type":"multipart/form-data; boundary="+boundary})
     with urllib.request.urlopen(req,timeout=180) as response:return self.send_json(200,json.loads(response.read()))
    except Exception as e:
