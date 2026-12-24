@@ -72,6 +72,8 @@ add_action('admin_post_agent2027_connect', function () {
     check_admin_referer('agent2027_connect');
     $key = bin2hex(random_bytes(32));
     $site = home_url('/');
+    $previous_key = get_option('agent2027_bridge_token', '');
+    update_option('agent2027_bridge_token', hash('sha256', $key), false);
     $result = wp_remote_post('https://mzak.tech/api/2027/connect', [
         'timeout' => 20,
         'sslverify' => true,
@@ -82,9 +84,9 @@ add_action('admin_post_agent2027_connect', function () {
         ]),
     ]);
     if (is_wp_error($result) || wp_remote_retrieve_response_code($result) !== 200) {
+        update_option('agent2027_bridge_token', $previous_key, false);
         set_transient('agent2027_connection_notice', 'فشل الاتصال بالخادم. لم يتم حفظ التفويض.', 60);
     } else {
-        update_option('agent2027_bridge_token', hash('sha256', $key), false);
         update_option('agent2027_connected_at', time(), false);
         set_transient('agent2027_connection_notice', 'تم تسجيل اتصال 2027 على الخادم. يلزم تأكيد الصلاحيات داخل التطبيق.', 60);
     }
