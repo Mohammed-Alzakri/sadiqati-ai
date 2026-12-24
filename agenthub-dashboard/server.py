@@ -309,49 +309,61 @@ def answer(message,history=None,room="ليان",emit=None,voice=False,mode="auto
   score=evidence.get("seo",{}).get("score")
   summary=("بدأت غرفة الفريق: "+subject[:170]+". "+("فحص SEO المحلي: "+str(score)+"% (مؤشر داخلي فقط)." if score is not None else "لم تُقَس درجة SEO لهذا الطلب.")+" سأوزع الأدوار وأعرض سجل الأعمال.")
   add("ليان","reply",summary)
+  has_design=any(k in normalize(subject) for k in ("صوره","صور","شعار","لوجو","ايقون","تصميم","بوستر"))
+  has_article=any(k in normalize(subject) for k in ("مقال","محتوى","نشر","كتابه","تحرير"))
   tasks=[
-   ("سارة","مراجعة WordPress وتجربة المستخدم وتحديد تعديلات الموقع"),
-   ("نور","تحليل SEO والكلمات المفتاحية والفهرسة"),
-   ("جنى","تجهيز تصور للصور البارزة والمواد المرئية"),
-   ("روان","إعداد تصور الفيديو والسيناريو"),
-   ("لمى","مراجعة المحتوى الصوتي والتعليق"),
-   ("تالا","خطة توزيع المحتوى على منصات التواصل"),
-   ("رغد","مراجعة فرص الحملات الإعلانية"),
-   ("هيا","فحص الموقع والتصفح وتوثيق ما يظهر"),
-   ("دانا","مراجعة الجانب البرمجي والتكامل"),
-   ("ميس","مراجعة جودة النصوص واللغة"),
-   ("رنا","إدارة التنفيذ وتتبع حالة المهام"),
-   ("شهد","تدقيق النتائج والتحقق من الادعاءات"),
-   ("نوف","إعداد مسودة محتوى مناسبة"),
-   ("ريم","متابعة جدول المهام وتلخيص المخرجات"),
-   ("ريهام","تقديم ملاحظات تجربة المستخدم")
+   ("ليان","تحديد الهدف والتوزيع"),("هيا","بحث المصادر وفحص المتصفح"),
+   ("نور","SEO وفحص الفهرسة والكلمات"),("سارة","تقييم WordPress والموصلات"),
+   ("نوف","مسودة المقال والمحتوى"),("ميس","تدقيق النص واللغة"),
+   ("جنى","تصميم صور وأيقونات وشعارات" if has_design else "مراجعة الحاجة إلى أصول بصرية"),
+   ("دانا","فحص التكامل والأخطاء"),("رنا","متابعة المهام"),
+   ("تالا","خطة النشر الاجتماعي"),("رغد","تقييم الإعلان"),
+   ("روان","تقييم متطلبات الفيديو"),("لمى","تقييم متطلبات الصوت"),
+   ("ريم","حفظ النتائج وجدولة المتابعة"),("شهد","التدقيق النهائي قبل النشر")
   ]
-  for name,task in tasks:
-   detail=task
-   if name=="نور" and score is not None:
-    missing=evidence["seo"].get("images_missing_alt")
-    detail+="؛ نتيجة الفحص المحلي "+str(score)+"%، صور بدون Alt: "+str(missing)
-   if name=="هيا" and sites:
-    detail+="؛ فحص رابط "+sites[0]+"؛ نتيجة HTTP "+str(evidence.get("seo",{}).get("http_status","غير متاحة"))
-   if name=="تالا" and "search" in evidence:
-    detail+="؛ البحث الخارجي "+("متاح" if evidence["search"].get("available") else "غير متصل")
-   add(name,"handoff","المهمة المسندة: "+detail+" | الحالة: قيد التخطيط، لم يُنفذ تعديل خارجي.")
-  evidence_text=json.dumps(evidence,ensure_ascii=False)[:4500]
-  for name,role in [("نور","خبيرة تحليل وتوصيات SEO"),("سارة","مديرة تنفيذ المواقع"),("نوف","كاتبة المحتوى")]:
-   prompt=("أنت "+name+"، "+role+"، تعملين ضمن فريق ليان. المهمة: "+subject+
-     ". بيانات تم جمعها بالفعل: "+evidence_text+
-     ". قدمي 3 نقاط موجزة، عملية، موثقة بما هو متاح. "
-     "لا تدعي تنفيذ تعديل أو نشر أو الحصول على بيانات Search Console دون دليل. "
-     "إن كنت نوف اكتبي مسودة قصيرة بعنوان مناسب ومقدمة ومخطط مقال، دون ادعاء النشر. "
-     "اجعلي الإجابة مختصرة للغاية.")
+  site=sites[0] if sites else ""
+  if site:work_record_site(site,str(evidence.get("site",{}).get("الصفحة",{}).get("title","")))
+  run=work_new(subject,site,tasks)
+  work_step(run,"ليان","done",summary)
+  for name,task in tasks[1:]:
+   add(name,"handoff","المهمة: "+task+" | الحالة: قيد المعالجة.")
+  evidence_text=json.dumps(evidence,ensure_ascii=False)[:4000]
+  roles=[
+   ("هيا","ابحثي في البيانات المتاحة، وحددي المصادر المفقودة.",True),
+   ("نور","حللي بيانات SEO الفعلية؛ لا تدعي الوصول إلى GSC المحلي.",True),
+   ("سارة","راجعي WordPress والموصلات وحددي العمليات الممكنة دون ادعاء النشر.",True),
+   ("نوف","جهزي مسودة نص مناسبة إن طلب المستخدم مقالا أو محتوى.",has_article),
+   ("ميس","راجعي المسودة من ناحية اللغة والوضوح.",has_article),
+   ("جنى","قدمي مواصفات أصول الصور والشعارات المطلوبة. لا تدعي توليد صورة لم يتم توليدها.",has_design),
+   ("دانا","حددي الأخطاء والتكاملات التقنية المطلوبة.",True),
+   ("رنا","راجعي حالة المهام وتبعيات التنفيذ.",True),
+   ("تالا","جهزي خطة النشر الاجتماعي إذا كان ذا صلة.",True),
+   ("رغد","راجعي فرص الإعلان إن كانت ذات صلة.",False),
+   ("روان","حددي احتياج الفيديو إن وجد.",False),
+   ("لمى","حددي احتياج الصوت إن وجد.",False),
+   ("ريم","حددي البيانات التي ينبغي حفظها للمتابعة.",True),
+   ("شهد","راجعي النتائج، وميزي المنجز من المخطط، وحددي الجاهزية للنشر.",True)
+  ]
+  previous=[]
+  for name,instruction,needed in roles:
+   if not needed:
+    work_step(run,name,"blocked","غير مطلوب في هذا الأمر.")
+    continue
+   prompt=("أنت "+name+" ضمن فريق ليان. الموضوع: "+subject+
+     ". دورك: "+instruction+" بيانات موثقة: "+evidence_text+
+     ". نتائج الزميلات السابقات: "+"; ".join(previous[-3:])[:1600]+
+     ". أعطي نتيجة محددة قصيرة. اذكري البيانات غير المتاحة. لا تدعي تنفيذ نشر أو تعديل أو تسجيل دخول.")
    try:
-    response=speak(prompt,[{"role":"user","content":"قدمي نتيجة عملك الآن."}],190,None,False,name=name).strip()
-    add(name,"reply",response[:1100])
+    response=speak(prompt,[{"role":"user","content":"نفذي دورك في تحليل المهمة وقدمي النتيجة."}],150,None,False,name=name).strip()
+    if not response:raise ValueError("empty response")
+    add(name,"reply",response[:1000]);work_step(run,name,"done",response)
+    previous.append(name+": "+response[:450])
    except Exception as err:
-    print("TEAM_ROOM_ERROR",name,type(err).__name__,flush=True)
-    add(name,"error","تعذر إكمال هذه المهمة بالنموذج المحلي.")
-  add("رنا","reply","ملخص الأعمال: وُزعت "+str(len(tasks))+" مهمة. الفحص العام ومسودات التوصيات لا تعني تنفيذ تغييرات بالمواقع. يُسجل أي نشر أو تعديل بعد التحقق من نجاح العملية.")
-  add("ليان","reply","ملخص الأعمال جاهز في هذه الغرفة. يمكن متابعة المهام بأوامر جديدة؛ لا توجد عمليات نشر مؤكدة ضمن هذه الدورة.")
+    print("TEAM_WORK_ERROR",name,type(err).__name__,flush=True)
+    add(name,"error","تعذر إكمال مهمة "+name+" بالنموذج المحلي.")
+    work_step(run,name,"failed",type(err).__name__)
+  work_finish(run)
+  add("ليان","reply","ملخص أعمال الدورة "+run+": حُفظت المهام والنتائج في قاعدة بيانات VPS. لا توجد عملية نشر مؤكدة. تسجيل دخول Google والبريد وHostinger يحتاج تفويضا مستقلا داخل التطبيق؛ اتصال موصل ChatGPT لا ينتقل تلقائيا.")
   return result
  # Operational team workflow: independent analysis, evidence, then a draft; never confuse a public audit with Search Console.
  if room=="ليان" and urls_in(t) and any(k in normalize(t) for k in ("فريق","حلل","تحليل","افحص","سيو","seo","ارشف","اصلاح","اصلح","مقال","منافس","تقرير","نفذ","تنفيذ","اعمل")):
@@ -531,6 +543,52 @@ def wp2027_bridge(site,action,fields):
  payload=json.dumps(dict(fields,action=action),ensure_ascii=False).encode()
  req=urllib.request.Request(callback,payload,{"Content-Type":"application/json","Authorization":"Bearer "+token})
  with urllib.request.urlopen(req,timeout=30) as r:return json.loads(r.read(50000))
+# Durable, local orchestration and site directory (no passwords stored in task logs).
+WORK_DB=os.getenv("WORK_DB","/data/agenthub_work.sqlite3")
+WORK_ROLES=[
+ ("ليان","إدارة وتوزيع"),("هيا","تصفح ومصادر"),("نور","SEO وتحليل"),("سارة","إدارة WordPress"),
+ ("نوف","كتابة المقالات"),("ميس","تحرير النصوص"),("جنى","صور وشعارات وأيقونات"),
+ ("دانا","تطوير وتكامل"),("رنا","تتبع التنفيذ"),("شهد","التدقيق النهائي"),
+ ("تالا","السوشيال ميديا"),("رغد","الإعلانات"),("روان","الفيديو"),("لمى","الصوت"),("ريم","الأرشفة والجدولة")
+]
+def work_conn():
+ os.makedirs(os.path.dirname(WORK_DB),exist_ok=True)
+ c=sqlite3.connect(WORK_DB,timeout=15)
+ c.execute("PRAGMA journal_mode=WAL")
+ c.execute("CREATE TABLE IF NOT EXISTS runs(id TEXT PRIMARY KEY,topic TEXT,site TEXT,status TEXT,created INTEGER,finished INTEGER)")
+ c.execute("CREATE TABLE IF NOT EXISTS steps(run_id TEXT,seq INTEGER,agent TEXT,task TEXT,status TEXT,output TEXT,updated INTEGER,PRIMARY KEY(run_id,seq))")
+ c.execute("CREATE TABLE IF NOT EXISTS directory(site TEXT PRIMARY KEY,name TEXT,source TEXT,first_seen INTEGER,last_seen INTEGER,notes TEXT)")
+ return c
+def work_record_site(site,name="",source="workflow"):
+ if not site:return
+ try:
+  p=wp2027_public_https(site)
+  normalized=p.scheme+"://"+p.netloc+"/"
+  now=int(time.time())
+  with work_conn() as c:
+   c.execute("INSERT INTO directory(site,name,source,first_seen,last_seen,notes) VALUES(?,?,?,?,?,?) ON CONFLICT(site) DO UPDATE SET last_seen=excluded.last_seen,name=CASE WHEN excluded.name!='' THEN excluded.name ELSE directory.name END",(normalized,name[:140],source,now,now,""))
+ except Exception as e:print("WORK_SITE_ERROR",type(e).__name__,flush=True)
+def work_new(topic,site,tasks):
+ run=secrets.token_hex(10);now=int(time.time())
+ with work_conn() as c:
+  c.execute("INSERT INTO runs VALUES(?,?,?,?,?,?)",(run,topic[:500],site,"running",now,0))
+  for i,(agent,task) in enumerate(tasks):
+   c.execute("INSERT INTO steps VALUES(?,?,?,?,?,?,?)",(run,i,agent,task,"queued","",now))
+ return run
+def work_step(run,agent,status,output):
+ with work_conn() as c:
+  row=c.execute("SELECT seq FROM steps WHERE run_id=? AND agent=? ORDER BY seq LIMIT 1",(run,agent)).fetchone()
+  if row:c.execute("UPDATE steps SET status=?,output=?,updated=? WHERE run_id=? AND seq=?",(status,output[:4000],int(time.time()),run,row[0]))
+def work_finish(run):
+ with work_conn() as c:
+  remaining=c.execute("SELECT COUNT(*) FROM steps WHERE run_id=? AND status NOT IN ('done','blocked','failed')",(run,)).fetchone()[0]
+  c.execute("UPDATE runs SET status=?,finished=? WHERE id=?",("complete" if not remaining else "partial",int(time.time()),run))
+def work_overview():
+ with work_conn() as c:
+  runs=[dict(zip(("id","topic","site","status","created","finished"),x)) for x in c.execute("SELECT id,topic,site,status,created,finished FROM runs ORDER BY created DESC LIMIT 15")]
+  sites=[dict(zip(("site","name","source","last_seen"),x)) for x in c.execute("SELECT site,name,source,last_seen FROM directory ORDER BY last_seen DESC LIMIT 100")]
+  steps=[dict(zip(("run_id","agent","task","status","output","updated"),x)) for x in c.execute("SELECT run_id,agent,task,status,output,updated FROM steps ORDER BY updated DESC LIMIT 100")]
+ return {"runs":runs,"sites":sites,"steps":steps,"gsc":{"connected":False,"message":"Google OAuth for local VPS not configured; external GSC Wizard connector is not transferred automatically."}}
 class Handler(BaseHTTPRequestHandler):
  def send_json(self,status,obj):
   raw=json.dumps(obj,ensure_ascii=False).encode("utf-8")
@@ -554,6 +612,8 @@ class Handler(BaseHTTPRequestHandler):
    except Exception as e:
     print("PLUGIN_ZIP_ERROR",type(e).__name__,str(e)[:140],flush=True)
     return self.send_json(503,{"error":"Plugin download unavailable"})
+  if p=="/api/work/overview":
+   return self.send_json(200,work_overview())
   if p=="/api/riham/memory":
    token=riham_token(self.headers)
    if not token:return self.send_json(401,{"error":"مفتاح ريهام مطلوب"})
