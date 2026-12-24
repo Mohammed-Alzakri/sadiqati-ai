@@ -343,6 +343,19 @@ def riham_save(token,text):
   c.execute("INSERT INTO memory(owner,text,created) VALUES(?,?,?)",(owner,text[:500],int(time.time())))
   c.execute("DELETE FROM memory WHERE owner=? AND seq NOT IN (SELECT seq FROM memory WHERE owner=? ORDER BY seq DESC LIMIT 80)",(owner,owner))
 
+RIHAM_MODES={"#انتي خاضعه":"أسلوب محادثة قائم على لعب الأدوار والاستجابة لتوجيهات محمد في حدود القدرات المتاحة.","#انتي عارضه":"أسلوب عارضة أزياء افتراضية: ناقشي الأزياء والإطلالات والتصوير والتصميم.","#انتي حبيبي":"أسلوب محادثة ودود وحنون مع مخاطبة لطيفة، دون الادعاء بعلاقة بشرية حقيقية."}
+def riham_mode_get(token):
+ owner=hashlib.sha256(token.encode()).hexdigest()
+ with riham_conn() as c:
+  c.execute("CREATE TABLE IF NOT EXISTS preferences(owner TEXT PRIMARY KEY, mode TEXT NOT NULL, updated INTEGER NOT NULL)")
+  row=c.execute("SELECT mode FROM preferences WHERE owner=?",(owner,)).fetchone()
+  return row[0] if row else ""
+def riham_mode_set(token,mode):
+ owner=hashlib.sha256(token.encode()).hexdigest()
+ with riham_conn() as c:
+  c.execute("CREATE TABLE IF NOT EXISTS preferences(owner TEXT PRIMARY KEY, mode TEXT NOT NULL, updated INTEGER NOT NULL)")
+  c.execute("INSERT INTO preferences(owner,mode,updated) VALUES(?,?,?) ON CONFLICT(owner) DO UPDATE SET mode=excluded.mode,updated=excluded.updated",(owner,mode,int(time.time())))
+
 class Handler(BaseHTTPRequestHandler):
  def send_json(self,status,obj):
   raw=json.dumps(obj,ensure_ascii=False).encode("utf-8")
@@ -429,6 +442,17 @@ class Handler(BaseHTTPRequestHandler):
    token=riham_token(self.headers) if room=="ريهام" else None
    if room=="ريهام" and not token:return self.send_json(401,{"error":"مفتاح ريهام مطلوب"})
    memory=riham_get(token) if room=="ريهام" else []
+   if room=="ريهام":
+    mode_key=next((k for k in RIHAM_MODES if message.strip().startswith(k)),None)
+    if mode_key:
+     riham_mode_set(token,mode_key)
+     result={"agent":"ريهام","role":"المساعدة الشخصية المتعلمة","kind":"reply","text":"تم حفظ وضع "+mode_key+" في قاعدة بيانات ريهام على VPS، وسأستخدمه في المحادثات التالية."}
+     if d.get("stream") is True:
+      self.send_response(200);self.send_header("Content-Type","application/x-ndjson; charset=utf-8");self.send_header("Connection","close");self.end_headers()
+      self.wfile.write((json.dumps(result,ensure_ascii=False)+"\\n").encode());self.close_connection=True;return
+     return self.send_json(200,{"messages":[result],"saved":True,"mode":mode_key})
+    saved_mode=riham_mode_get(token)
+    if saved_mode:memory=["وضع ريهام الحالي: "+saved_mode+". "+RIHAM_MODES.get(saved_mode,"")]+memory
    if not isinstance(memory,list):memory=[]
    image=d.get("image") if room=="ريهام" else None
    image_url=d.get("image_url") if room=="ريهام" else None
