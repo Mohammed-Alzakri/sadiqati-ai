@@ -286,6 +286,39 @@ def answer(message,history=None,room="ليان",emit=None,voice=False,mode="auto
   prompt=f"أنت {room}، {a[1]}. مهارتك: {a[2]}. أجيبي بالعربية مباشرة، ولا تدعي توليد صورة غير مثبت."
   reply(room,prompt,(history or [])[-4:]+[{"role":"user","content":t}],110 if voice else 350,mode=="deep")
   return result
+ # Operational team workflow: independent analysis, evidence, then a draft; never confuse a public audit with Search Console.
+ if room=="ليان" and urls_in(t) and any(k in normalize(t) for k in ("فريق","حلل","تحليل","افحص","سيو","seo","ارشف","اصلاح","اصلح","مقال","منافس","تقرير","نفذ","تنفيذ","اعمل")):
+  site=urls_in(t)[0]
+  if emit:emit({"agent":"ليان","kind":"progress","text":"أوزّع فحص الموقع على الفريق…"})
+  checks=quick_site_check(site)
+  page=checks.get("الصفحة",{})
+  robots=checks.get("robots.txt",{})
+  sitemap=checks.get("sitemap.xml",{})
+  score=0
+  criteria={"HTTP 200":page.get("status")==200,"عنوان الصفحة":bool(page.get("title")),"وصف ميتا":bool(page.get("description")),"Canonical":bool(page.get("canonical")),"H1":any(str(h).lower().startswith("h1") for h in page.get("headings",[])),"Sitemap XML":bool(sitemap.get("xml_sitemap")),"robots.txt متاح":robots.get("status")==200,"وصف الصور":page.get("images_without_alt")==0 and page.get("images",0)>0}
+  score=sum(criteria.values())*100//len(criteria)
+  add("ليان","reply",f"بدأ فريق العمل فحص {site}. مؤشر الفحص التقني الأولي {score}%، وليس تقييم جوجل أو ترتيب البحث.")
+  add("نور","reply","نتيجة الفحص: "+str(score)+"%. "+ "؛ ".join(k+(" ✓" if v else " يحتاج مراجعة") for k,v in criteria.items())+". لا تتوفر هنا بيانات Search Console عن الفهرسة أو النقرات.")
+  add("هيا","reply",f"حالة الرئيسية: {page.get('status','غير متاحة')}. robots.txt: {robots.get('status','غير متاح')}. خريطة XML: "+("مكتشفة" if sitemap.get("xml_sitemap") else "لم تثبت")+".")
+  search=web_search("site:"+urlparse(site).hostname,True)
+  if search.get("available"):
+   results=search.get("results",[])[:3]
+   add("تالا","reply","نتائج البحث العامة المتاحة: "+("؛ ".join(str(x.get("title",""))[:65]) for x in results) if results else "لم تُرجع الخدمة نتائج.")+". هذه ليست إحصاءات Search Console.")
+  else:add("تالا","reply","بيانات المنافسين ونتائج جوجل غير كافية للتحقق عبر محرك البحث الحالي.")
+  add("سارة","reply","أولوية التنفيذ: "+("؛ ".join(k for k,v in criteria.items() if not v) or "مراجعة المحتوى وتجربة المستخدم")+". لا تعديل منشور حتى الآن.")
+  add("ليان","reply","نور، جهّزي التوصيات. سارة، تابعي إصلاحات الموقع. نوف، جهّزي مسودة المقال للمراجعة.")
+  prompt=("أنت نوف، محررة محتوى مواقع. اكتبي مسودة مقال عربية أصلية قصيرة ومنظمة حول خدمات الموقع "+site+
+          " مستندة فقط إلى عنوانه ووصفه المثبتين. لا تفترضي نوع النشاط إن لم يتضح. "
+          "أعيدي عنوان H1، مقدمة، ثلاثة عناوين H2 وفقرات قصيرة وخاتمة، دون ادعاء النشر أو إدراج بيانات اتصال مختلقة. "
+          "عنوان الموقع: "+str(page.get("title",""))[:200]+"؛ الوصف: "+str(page.get("description",""))[:350])
+  try:
+   draft=speak(prompt,[{"role":"user","content":"اكتبي مسودة محتوى قابلة للمراجعة، لا تنشريها."}],360,None,False,name="نوف")
+   add("نوف","reply","مسودة غير منشورة:\n"+draft[:2400])
+  except Exception as e:
+   print("WORKFLOW_DRAFT_ERROR",type(e).__name__,flush=True)
+   add("نوف","error","تعذر إنشاء مسودة المقال محليًا.")
+  add("رنا","reply","تم تسليم الفحص والمسودة. لم يتم تعديل الموقع أو إرسال طلب فهرسة؛ حالة Google Search Console تحتاج بيانات اتصال فعلية.")
+  return result
  # Liayan facilitates a directed dialogue: the recipient speaks first, and every turn sees earlier replies.
  if room=="ليان" and any(w in normalize(t) for w in ("ناقشي","ناقش","تحاوري","تحاور","تكلمي مع","اتحدثي مع","دردشي مع","تناقشي","ناقشوا")):
   invited=[n for n in BY_NAME if n not in ("ليان","ريم","ريهام","جنى") and re.search(r"(?<!\w)"+re.escape(n)+r"(?!\w)",t)]
