@@ -135,7 +135,7 @@ def answer(message,history=None):
  if len(targets)<=2 and not any(k in normalize(t) for k in ["عرفيني","عرفنا","عرفن","تعريف","من انت","مين انت","تخصصك"]):
   summary_prompt=("أنت ليان المديرة العامة، ولست "+targets[-1]+". علّقي على إجابة زميلتك باسم ليان فقط. ابدئي بجملة 'خلاصة الفريق:'، وقدّمي خطوة عملية واحدة أو ملاحظة موجزة مرتبطة بسؤال المستخدم. لا تتكلمي بلسان الزميلة ولا تقولي إنك نفذت إجراء خارجيًا. رد الزميلة: "+result[-1]["text"])
   conclusion=speak(summary_prompt,[{"role":"user","content":t}],90)
-  if re.search(r"(?:أنا|اسمي)\\s*"+re.escape(targets[-1]),conclusion):
+  if re.search(r"(?:أنا|اسمي)\s*"+re.escape(targets[-1]),conclusion):
    conclusion="خلاصة الفريق: استمعت إلى مداخلة "+targets[-1]+" وسأتابع تنسيق الخطوة التالية بناءً على طلبك."
   result.append({"agent":"ليان","role":"المديرة العامة","kind":"summary","text":conclusion})
  return result
