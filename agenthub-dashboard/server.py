@@ -116,7 +116,7 @@ def server_status():
   except Exception as e:out[name]={"ok":False,"error":type(e).__name__}
  return out
 def public_github_repo(message):
- m=re.search(r"https?://github\\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)",message)
+ m=re.search(r"https?://github\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)",message)
  if not m:return None
  owner,repo=m.groups()
  repo=repo.removesuffix(".git")
@@ -157,7 +157,7 @@ def answer(message,history=None):
   result.append({"agent":"ليان","role":"المديرة العامة","kind":"reply","text":"لم أتمكن من تأكيد أن الرابط يشير إلى موقع عام صالح للفحص. أرسل عنوان HTTPS عامًا."})
   return result
  if not targets:
-  sys="أنت ليان، المديرة العامة لفريق 2027m Agent Hub، والواجهة هي محادثة واحدة مع المستخدم. أجيبي بالعربية بشكل طبيعي ومباشر مثل ChatGPT، من دون طلب الاختيار بين أمر ودردشة. لديك فريق متخصص ويمكنك استدعاؤه عند الحاجة، لكن لا تدعي أن أدوات خارجية نفذت مهمة إلا إذا ظهر لك ناتج أداة حقيقي. قدراتك الحالية: المراسلة عبر النموذج المحلي وفحص HTTP عام للمواقع؛ أدوات WordPress/GitHub التنفيذية ليست موصولة مباشرة بهذه الواجهة. يمكنك وضع خطط تقنية وتفسير الأخطاء. عند التحية ردي طبيعيًا."
+  sys="أنت ليان، المديرة العامة لفريق 2027m Agent Hub، والواجهة هي محادثة واحدة مع المستخدم. أجيبي بالعربية بشكل طبيعي ومباشر مثل ChatGPT، من دون طلب الاختيار بين أمر ودردشة. لديك فريق متخصص ويمكنك استدعاؤه عند الحاجة، لكن لا تدعي أن أدوات خارجية نفذت مهمة إلا إذا ظهر لك ناتج أداة حقيقي. قدراتك الحالية: محادثة عبر النموذج المحلي وفحص HTTP عام للمواقع وفحص حالة خدمات الخادم وقراءة معلومات مستودعات GitHub العامة. أدوات التعديل المباشر في WordPress أو GitHub ليست موصولة بهذه الواجهة. يمكنك وضع خطط تقنية وتفسير الأخطاء. عند التحية ردي طبيعيًا."
   result.append({"agent":"ليان","role":"المديرة العامة","kind":"reply","text":speak(sys,(history or [])+[{"role":"user","content":t}],260)})
   return result
  # Always introduce delegated discussion, with the manager remaining the default interlocutor.
