@@ -132,8 +132,11 @@ def answer(message,history=None):
   prompt=f"أنت {a[0]}، {a[1]} في فريق عمل تديره ليان. مهاراتك: {a[2]}. يطلب المستخدم: {t}\nأجيبي بصيغة الشخصية وبالعربية بصورة موجزة ومفيدة، ولا تدعي تنفيذ أعمال خارجية لم تنفذها. في الاجتماعات تحدثي بصيغة طبيعية."
   response=speak(prompt,[{"role":"user","content":t}],180 if len(targets)<6 else 65)
   result.append({"agent":name,"role":a[1],"kind":"delegate","text":response})
- if len(targets)<=2:
-  conclusion=speak("أنت ليان المديرة العامة. اكتب جملة أو جملتين تلخصان مساهمة زميلتك بدقة دون الادعاء بتنفيذ مهام فعلية. المساهمة: "+result[-1]["text"],[{"role":"user","content":t}],90)
+ if len(targets)<=2 and not any(k in normalize(t) for k in ["عرفيني","عرفنا","عرفن","تعريف","من انت","مين انت","تخصصك"]):
+  summary_prompt=("أنت ليان المديرة العامة، ولست "+targets[-1]+". علّقي على إجابة زميلتك باسم ليان فقط. ابدئي بجملة 'خلاصة الفريق:'، وقدّمي خطوة عملية واحدة أو ملاحظة موجزة مرتبطة بسؤال المستخدم. لا تتكلمي بلسان الزميلة ولا تقولي إنك نفذت إجراء خارجيًا. رد الزميلة: "+result[-1]["text"])
+  conclusion=speak(summary_prompt,[{"role":"user","content":t}],90)
+  if re.search(r"(?:أنا|اسمي)\\s*"+re.escape(targets[-1]),conclusion):
+   conclusion="خلاصة الفريق: استمعت إلى مداخلة "+targets[-1]+" وسأتابع تنسيق الخطوة التالية بناءً على طلبك."
   result.append({"agent":"ليان","role":"المديرة العامة","kind":"summary","text":conclusion})
  return result
 class Handler(BaseHTTPRequestHandler):
