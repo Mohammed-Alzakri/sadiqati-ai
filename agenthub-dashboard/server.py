@@ -151,6 +151,34 @@ def public_fetch(url,limit=1000000):
   finally:conn.close()
  raise ValueError("Redirect limit")
 
+def public_image(url,limit=1100000):
+ for _ in range(4):
+  p=urlparse(url);host=p.hostname
+  if p.scheme!="https" or not host or p.username or p.password or (p.port and p.port!=443):raise ValueError("HTTPS public image URL required")
+  ips=[x[4][0] for x in socket.getaddrinfo(host,443,type=socket.SOCK_STREAM)]
+  if not ips or any(not ipaddress.ip_address(ip).is_global for ip in ips):raise ValueError("Private image address blocked")
+  conn=http.client.HTTPSConnection(host,443,timeout=15,context=ssl.create_default_context())
+  ip=ips[0]
+  conn._create_connection=lambda address,timeout,source_address=None:socket.create_connection((ip,443),timeout,source_address)
+  try:
+   path=p.path or "/"
+   if p.query:path+="?"+p.query
+   conn.request("GET",path,headers={"User-Agent":"AgentHub-Image/1.0","Accept":"image/png,image/jpeg,image/webp","Accept-Encoding":"identity"})
+   resp=conn.getresponse()
+   if resp.status in (301,302,303,307,308):
+    location=resp.getheader("Location")
+    if not location:raise ValueError("Invalid image redirect")
+    url=urllib.parse.urljoin(url,location)
+    continue
+   if resp.status!=200:raise ValueError("Image HTTP "+str(resp.status))
+   if resp.getheader("Content-Length") and int(resp.getheader("Content-Length"))>limit:raise ValueError("Image too large")
+   raw=resp.read(limit+1)
+   if len(raw)>limit:raise ValueError("Image too large")
+   if not (raw.startswith(bytes.fromhex("89504e47")) or raw.startswith(bytes.fromhex("ffd8")) or (raw.startswith(b"RIFF") and raw[8:12]==b"WEBP")):raise ValueError("Unsupported image content")
+   return base64.b64encode(raw).decode()
+  finally:conn.close()
+ raise ValueError("Too many redirects")
+
 def get_safe_url(message):
  u=urls_in(message);return u[0] if u else None
 
@@ -403,6 +431,10 @@ class Handler(BaseHTTPRequestHandler):
    memory=riham_get(token) if room=="ريهام" else []
    if not isinstance(memory,list):memory=[]
    image=d.get("image") if room=="ريهام" else None
+   image_url=d.get("image_url") if room=="ريهام" else None
+   if image_url and not image:
+    try:image=public_image(str(image_url)[:2048])
+    except Exception as err:return self.send_json(400,{"error":"تعذر جلب الصورة من الرابط: "+str(err)[:150]})
    if image is not None:
     if not isinstance(image,str) or len(image)>1500000 or not re.fullmatch(r"[A-Za-z0-9+/=]+",image):return self.send_json(400,{"error":"الصورة غير صالحة أو كبيرة"})
     try:
