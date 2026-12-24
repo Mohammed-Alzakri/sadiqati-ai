@@ -411,7 +411,7 @@ class Handler(BaseHTTPRequestHandler):
     raw=self.rfile.read(n)
     if not (raw[:4]==b"\x1a\x45\xdf\xa3" or raw[:4]==b"OggS" or raw[:4]==b"RIFF"):return self.send_json(400,{"error":"صيغة التسجيل غير مدعومة"})
     boundary="----AgentHubSpeechBoundary"
-    body=("--"+boundary+"\\r\\n"+'Content-Disposition: form-data; name="audio"; filename="speech.webm"'+"\\r\\nContent-Type: audio/webm\\r\\n\\r\\n").encode()+raw+("\\r\\n--"+boundary+"--\\r\\n").encode()
+    body=("--"+boundary+"\r\n"+'Content-Disposition: form-data; name="audio"; filename="speech.webm"'+"\r\nContent-Type: audio/webm\r\n\r\n").encode()+raw+("\r\n--"+boundary+"--\r\n").encode()
     req=urllib.request.Request("http://127.0.0.1:8767/transcribe",body,{"Content-Type":"multipart/form-data; boundary="+boundary})
     with urllib.request.urlopen(req,timeout=180) as response:return self.send_json(200,json.loads(response.read()))
    except Exception as e:
