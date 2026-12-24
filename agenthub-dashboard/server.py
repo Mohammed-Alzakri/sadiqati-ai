@@ -303,7 +303,8 @@ def answer(message,history=None,room="ليان",emit=None,voice=False,mode="auto
   search=web_search("site:"+urlparse(site).hostname,True)
   if search.get("available"):
    results=search.get("results",[])[:3]
-   add("تالا","reply","نتائج البحث العامة المتاحة: "+("؛ ".join(str(x.get("title",""))[:65]) for x in results) if results else "لم تُرجع الخدمة نتائج.")+". هذه ليست إحصاءات Search Console.")
+   titles="؛ ".join(str(x.get("title",""))[:65] for x in results) if results else "لم تُرجع الخدمة نتائج."
+   add("تالا","reply","نتائج البحث العامة المتاحة: "+titles+". هذه ليست إحصاءات Search Console.")
   else:add("تالا","reply","بيانات المنافسين ونتائج جوجل غير كافية للتحقق عبر محرك البحث الحالي.")
   add("سارة","reply","أولوية التنفيذ: "+("؛ ".join(k for k,v in criteria.items() if not v) or "مراجعة المحتوى وتجربة المستخدم")+". لا تعديل منشور حتى الآن.")
   add("ليان","reply","نور، جهّزي التوصيات. سارة، تابعي إصلاحات الموقع. نوف، جهّزي مسودة المقال للمراجعة.")
