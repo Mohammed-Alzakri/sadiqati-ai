@@ -47,7 +47,7 @@ button{color:inherit}.app{height:100vh;height:100dvh;display:grid;grid-template-
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 dialog#reemVault{width:min(94vw,670px);max-height:90dvh;border:1px solid #6fe1ea44;border-radius:24px;background:#10243b;color:#edf6fd;padding:20px;box-shadow:0 20px 80px #0008}dialog#reemVault::backdrop{background:#020812c9;backdrop-filter:blur(5px)}.reem-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.reem-head h2{font-size:18px;margin:0}.reem-note{color:#b8ccdf;line-height:1.8;font-size:12px}.reem-field{width:100%;padding:12px;border:1px solid #759dbb55;background:#091a2c;color:white;border-radius:12px;margin:6px 0}.reem-log{min-height:100px;max-height:38dvh;overflow:auto;display:grid;gap:9px;padding:8px 0}.reem-bubble{background:#1b3852;border-radius:15px;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8}.reem-bubble.owner{background:#155961}.reem-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
 [hidden]{display:none!important}.private-group{font-size:11px;color:#edc992;padding:14px 10px 5px;border-top:1px solid var(--line);margin-top:12px}.private-note{padding:9px 20px;color:#edc992;background:#172b3f;font-size:11px;text-align:center}.call-panel{display:flex;align-items:center;gap:12px;padding:10px 18px;background:linear-gradient(110deg,#1b4c58,#182942);border-bottom:1px solid #77d3d344}.call-orb{width:38px;height:38px;display:grid;place-items:center;border-radius:50%;background:#337e87;color:#e3ffff;font-size:18px;box-shadow:0 0 20px #67e2df55}.call-orb.pulse{animation:callpulse 1.2s infinite}.call-info{flex:1}.call-info strong,.call-info small{display:block}.call-info small{color:#b4d5df;margin-top:4px;font-size:11px}@keyframes callpulse{50%{box-shadow:0 0 0 8px #67e2df22;transform:scale(1.06)}}
-</style>
+.mention-suggestions{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px;padding:8px;border:1px solid var(--line);border-radius:12px;background:#12283d}.mention-suggestions button{font-size:11px;padding:7px 10px}</style>
 <link rel="stylesheet" href="/photo-studio.css"></head>
 <body>
 <div class="app">
@@ -65,7 +65,7 @@ dialog#reemVault{width:min(94vw,670px);max-height:90dvh;border:1px solid #6fe1ea
    <div class="face" id="leaderFace">ل</div>
    <div><strong id="roomTitle">ليان · المديرة العامة</strong><small><span class="online" id="health">●</span> <span id="healthText">فحص الاتصال بالنموذج...</span></small></div>
   </div>
-  <div class="header-actions"><button class="glass icon" id="roomImageBtn" title="خزنة صور جنى" aria-label="خزنة صور جنى" onclick="if(meeting)endCall();openImageStudio()" hidden><i data-lucide="image"></i></button>
+  <div class="header-actions"><button class="glass" id="modeBtn" onclick="toggleModel()" title="تبديل سرعة النموذج">سريع</button><button class="glass icon" id="roomImageBtn" title="خزنة صور جنى" aria-label="خزنة صور جنى" onclick="if(meeting)endCall();openImageStudio()" hidden><i data-lucide="image"></i></button>
    <button class="glass meeting" id="meetingBtn" title="بدء محادثة صوتية مباشرة" onclick="toggleMeeting()"><i data-lucide="headphones"></i> مكالمة صوتية</button>
    <button class="glass icon" id="soundBtn" title="تشغيل أو إيقاف قراءة الردود" onclick="toggleSound()" aria-label="قراءة الردود"><i data-lucide="volume-2"></i></button>
   </div>
@@ -81,9 +81,9 @@ dialog#reemVault{width:min(94vw,670px);max-height:90dvh;border:1px solid #6fe1ea
   <div class="messages" id="messages" aria-live="polite"></div>
  </div>
  <div class="composer-shell">
-  <div class="composer">
+  <div id="mentionSuggestions" class="mention-suggestions" hidden></div><div class="composer">
    <button class="glass icon" id="micBtn" title="إملاء صوتي" aria-label="إملاء صوتي" onclick="toggleMic()"><i data-lucide="mic"></i></button>
-   <textarea id="input" aria-label="نص الرسالة" rows="1" placeholder="اكتب رسالتك إلى ليان..." onkeydown="keySend(event)" oninput="growInput()"></textarea>
+   <textarea id="input" aria-label="نص الرسالة" rows="1" placeholder="اكتب رسالتك أو @اسم المساعدة..." onkeydown="keySend(event)" oninput="growInput()"></textarea>
    <button class="glass icon primary" id="sendBtn" title="إرسال" aria-label="إرسال الرسالة" onclick="send()" ><i data-lucide="send"></i></button>
   </div>
   <div class="composer-meta"><span id="voiceStatus">المحادثة النصية والصوتية في مكان واحد</span><span id="sendingStatus">جاهزة</span></div>
@@ -117,6 +117,7 @@ const TEAM=[
 ];
 const $=id=>document.getElementById(id);
 const PRIVATE=new Set(['جنى','ريم','ريهام']),privateSessions=new Map();
+let modelMode="auto";
 let busy=false,meeting=false,reading=false,listening=false,mic=null,active='ليان',avatarPick='ليان',photos={},conversation=[],context=[],sound=true,voiceState='idle',ttsQueue=Promise.resolve(),voiceGeneration=0,voicePending=0,micStarting=false,callReem=false,recognitionRoom="";
 try{photos=JSON.parse(localStorage.getItem('2027m-avatars')||'{}')}catch(e){}
 try{conversation=JSON.parse(localStorage.getItem('2027m-chat')||'[]')}catch(e){}
@@ -141,17 +142,24 @@ if(m.agent!=='أنت'){const av=document.createElement('span');av.className='fac
 const body=document.createElement('div');body.className='entry-body';const lab=document.createElement('div');lab.className='entry-label';lab.textContent=m.agent;const timestamp=document.createElement('time');timestamp.textContent=m.at||'';lab.append(timestamp);const text=document.createElement('div');text.className='entry-text';text.textContent=m.text;body.append(lab,text);el.append(body);$('messages').append(el);$('scroll').scrollTop=$('scroll').scrollHeight}
 function replay(){conversation.forEach((m,i)=>renderMessage(m,i));if(conversation.length)$('intro').style.display='none';$('scroll').scrollTop=$('scroll').scrollHeight}
 function keySend(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}}
-function growInput(){let e=$('input');e.style.height='auto';e.style.height=Math.min(140,e.scrollHeight)+'px'}
+function updateMentions(){let match=$('input').value.match(/(?:^|\s)@([^\s@]*)$/);const box=$('mentionSuggestions');box.replaceChildren();box.hidden=!match;if(!match)return;for(const a of TEAM.filter(x=>!["جنى","ريهام"].includes(x[0])&&x[0].startsWith(match[1])).slice(0,10)){let b=document.createElement('button');b.className='glass';b.textContent='@'+a[0];b.onclick=()=>{$('input').value=$('input').value.replace(/@[^\s@]*$/,'@'+a[0]+' ');growInput();$('input').focus()};box.append(b)}}
+function growInput(){updateMentions();let e=$('input');e.style.height='auto';e.style.height=Math.min(140,e.scrollHeight)+'px'}
 function quick(text){$('input').value=text;growInput();send()}
 function setBusy(v){busy=v;$('sendBtn').disabled=v;$('sendingStatus').textContent=v?'الفريق يرد الآن...':'جاهزة'}
 async function send(){const input=$('input'),message=input.value.trim();if(!message||busy)return;
-if(!PRIVATE.has(active)){const privateName=[...PRIVATE].find(n=>new RegExp('(?:^|\\s)(?:يا\\s*|@)?'+n+'(?:[\\s،,.؟]|$)').test(message));if(privateName){input.value='';growInput();mention(privateName);if(privateName!=='ريم'){$('input').value=message;growInput();return send()}return}}
+if(!PRIVATE.has(active)&&!/@\s*\S/.test(message)){const privateName=[...PRIVATE].find(n=>new RegExp('(?:^|\\s)(?:يا\\s*|@)?'+n+'(?:[\\s،,.؟]|$)').test(message));if(privateName){input.value='';growInput();mention(privateName);if(privateName!=='ريم'){$('input').value=message;growInput();return send()}return}}
 input.value='';growInput();add('أنت',message,'user');setBusy(true);if(listening||micStarting)stopMic();callStatus('أحلل طلبك الآن…',active);const wait=document.createElement('div');wait.className='entry pending';wait.innerHTML='<span class="face avatar-small">'+active[0]+'</span><div class="entry-body"><div class="entry-label">'+active+'</div><div class="entry-text">تكتب الآن...</div></div>';$('messages').append(wait);$('scroll').scrollTop=$('scroll').scrollHeight;
-let received=0,newContext=[{role:'user',content:message}];
-function accept(m){if(!m||!m.text||!m.agent)return;wait.remove();received++;add(m.agent,m.text,m.kind);if(!['handoff','tool','error'].includes(m.kind)){newContext.push({role:'assistant',content:m.agent+': '+m.text});if(sound)queueVoice(m.agent,m.text)}}
-try{const r=await fetch('/api/message',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message,history:context.slice(-8),room:active,stream:true,voice:meeting})});if(!r.ok)throw Error('HTTP '+r.status);
+let draft=null,draftName='',received=0,newContext=[{role:'user',content:message}];
+function clearDraft(){if(draft){draft.remove();draft=null;draftName=''}}
+function accept(m){if(!m||!m.text||!m.agent)return;
+ if(m.kind==='progress'){wait.querySelector('.entry-label').textContent=m.agent;wait.querySelector('.entry-text').textContent=m.text;return}
+ if(m.kind==='delta'){wait.remove();if(draftName!==m.agent||!draft){clearDraft();draft=document.createElement('div');draft.className='entry pending';draft.innerHTML='<span class="face avatar-small"></span><div class="entry-body"><div class="entry-label"></div><div class="entry-text"></div></div>';draft.querySelector('.face').textContent=m.agent[0];draft.querySelector('.entry-label').textContent=m.agent;$('messages').append(draft);draftName=m.agent}draft.querySelector('.entry-text').textContent+=m.text;$('scroll').scrollTop=$('scroll').scrollHeight;return}
+ clearDraft();wait.remove();received++;add(m.agent,m.text,m.kind);if(!['handoff','tool','error'].includes(m.kind)){newContext.push({role:'assistant',content:m.agent+': '+m.text});if(sound)queueVoice(m.agent,m.text)}}
+
+try{const r=await fetch('/api/message',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message,history:context.slice(-8),room:active,stream:true,voice:meeting,mode:modelMode})});if(!r.ok)throw Error('HTTP '+r.status);
 if((r.headers.get('content-type')||'').includes('application/x-ndjson')&&r.body){const reader=r.body.getReader(),decoder=new TextDecoder();let buffer='';for(;;){const {done,value}=await reader.read();if(done)break;buffer+=decoder.decode(value,{stream:true});let lines=buffer.split('\n');buffer=lines.pop();for(const line of lines)if(line.trim())accept(JSON.parse(line))}buffer+=decoder.decode();if(buffer.trim())accept(JSON.parse(buffer))}else{let obj=await r.json();for(const m of obj.messages||[])accept(m)}if(!received)throw Error('لم يصل رد');context.push(...newContext);if(context.length>24)context=context.slice(-24)}
-catch(e){add(active,'تعذر إكمال الرد: '+e.message,'error')}finally{wait.remove();setBusy(false);if(meeting&&!reading&&!voicePending)scheduleMic()}}
+catch(e){add(active,'تعذر إكمال الرد: '+e.message,'error')}finally{clearDraft();wait.remove();setBusy(false);if(meeting&&!reading&&!voicePending)scheduleMic()}}
+function toggleModel(){modelMode=modelMode==="auto"?"deep":"auto";$("modeBtn").textContent=modelMode==="auto"?"سريع":"دقيق";toast(modelMode==="auto"?"النموذج الأخف المتاح":"النموذج المتوازن المتاح")}
 function availableSpeech(){return typeof window.speechSynthesis!=='undefined'}
 const profiles={'ليان':[1.03,.94],'سارة':[1.10,.98],'نور':[.98,.92],'جنى':[1.16,.91],'ريهام':[1.07,.93],'ريم':[.97,.89],'روان':[1.12,1.02],'لمى':[1.22,.93],'تالا':[1.18,1.04],'رغد':[.94,1.01],'هيا':[1.04,1.02],'دانا':[.92,.99],'ميس':[1.14,.97],'رنا':[.90,.91],'شهد':[1.02,.99],'نوف':[1.08,.89]};
 function callStatus(text,who){$('callState').textContent=text;$('voiceStatus').textContent=text;if(who)$('callWho').textContent=who;$('callOrb').classList.toggle('pulse',meeting&&(listening||reading));if(callReem)$('reemVoiceStatus').textContent=text}
