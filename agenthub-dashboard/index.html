@@ -58,7 +58,7 @@ dialog#reemVault{width:min(94vw,670px);max-height:90dvh;border:1px solid #6fe1ea
  <div class="brand"><div class="brand-mark">✦</div><div><div class="brand-name">2027m Agent Hub</div><div class="overline">بيئة العمل والمساعدات الذكية</div></div></div>
  <nav class="control-nav" aria-label="القائمة الرئيسية"><button onclick="openControl('overview')">▦ لوحة التحكم الرئيسية</button><button onclick="openControl('models')">◈ النماذج والذكاء الاصطناعي</button><button onclick="openControl('tools')">⚙ الأدوات والموصلات</button><button onclick="closeControl()">◉ محادثات المساعدات</button></nav>
  <div class="side-head"><span class="side-label">فريق العمل</span><span class="count" id="teamCount">16 مساعدة</span></div>
- <div class="side-head"><span class="side-label">غرف الفريق</span><button class="glass" onclick="createTeamRoom('')" title="غرفة جديدة">＋ جديد</button></div><div id="teamRooms" class="team-list" style="max-height:220px;overflow:auto"></div><div class="side-head"><span class="side-label">ملخص أعمال</span><button class="glass" onclick="showWorkSummary()">عرض</button></div><div id="workSummary" style="padding:8px 14px;font-size:12px;color:var(--muted);max-height:180px;overflow:auto">لا توجد أعمال مسجلة بعد.</div><div class="team-list" id="teamList" aria-label="قائمة المساعدات"></div>
+ <div class="side-head"><span class="side-label">غرف الفريق</span><button class="glass" onclick="createTeamRoom('')" title="غرفة جديدة">＋ جديد</button></div><div id="teamRooms" class="team-list" style="max-height:220px;overflow:auto"></div><div class="side-head"><span class="side-label">ملخص أعمال</span><button class="glass" onclick="showWorkSummary()">عرض</button></div><div id="workSummary" style="padding:8px 14px;font-size:12px;color:var(--muted);max-height:180px;overflow:auto">جارِ تحميل ملخص الأعمال من الخادم…</div><button class="glass" onclick="refreshWorkDirectory()" style="margin:4px 14px">تحديث أعمال VPS والمواقع</button><div id="siteDirectory" style="padding:8px 14px;font-size:12px;color:var(--muted);max-height:160px;overflow:auto"></div><div class="team-list" id="teamList" aria-label="قائمة المساعدات"></div>
  <div class="side-bottom"><span id="sidebarHealth">جارِ فحص النموذج المحلي</span><div>المحادثة مع المديرة مباشرة. اضغط اسم مساعدة لفتح محادثتها.</div><a href="https://github.com/Mohammed-Alzakri/sadiqati-ai/tree/main/agenthub-dashboard" target="_blank" rel="noopener">المصدر على GitHub</a></div>
 </aside>
 <section class="main" id="appMain">
@@ -177,7 +177,25 @@ function openTeamRoom(id){
  $('messages').replaceChildren();$('intro').style.display=conversation.length?'none':'block';replay();teamView();renderTeamRooms();
  $('input').placeholder='أمر للفريق في هذه الغرفة...';$('input').value='';growInput();
 }
-function showWorkSummary(){renderTeamRooms();const room=teamRooms.find(x=>x.id===currentTeamRoom)||teamRooms[0];if(room)openTeamRoom(room.id);else toast('لم تُنشأ غرف عمل بعد')}
+async function refreshWorkDirectory(){
+ try{
+  const r=await fetch('/api/work/overview',{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);
+  const data=await r.json(),out=$('workSummary'),dir=$('siteDirectory');
+  const runs=(data.runs||[]).slice(0,5),steps=data.steps||[];
+  out.replaceChildren();
+  for(const run of runs){
+   const el=document.createElement('div');el.style.marginBottom='10px';
+   const items=steps.filter(x=>x.run_id===run.id),done=items.filter(x=>x.status==='done').length;
+   el.textContent=run.topic.slice(0,90)+' · '+done+'/'+items.length+' · '+run.status;
+   out.append(el);
+  }
+  if(!runs.length)out.textContent='لا توجد مهام محفوظة على VPS بعد.';
+  dir.replaceChildren();const sites=data.sites||[];
+  const heading=document.createElement('strong');heading.textContent='دليل المواقع ('+sites.length+')';dir.append(heading);
+  for(const site of sites.slice(0,20)){const el=document.createElement('div');el.textContent=site.name?site.name+' · '+site.site:site.site;dir.append(el)}
+ }catch(e){$('workSummary').textContent='تعذر تحميل سجل VPS: '+e.message}
+}
+function showWorkSummary(){refreshWorkDirectory();renderTeamRooms();const room=teamRooms.find(x=>x.id===currentTeamRoom)||teamRooms[0];if(room)openTeamRoom(room.id);else toast('لم تُنشأ غرف عمل بعد')}
 function mention(n){currentTeamRoom=null;renderTeamRooms();if(busy){toast('انتظر انتهاء الرد الحالي');return}if(meeting)endCall();if(PRIVATE.has(active))privateSessions.set(active,conversation.slice());toggleDrawer(false);if(n==='ريم'){openReem();return}
 active=n;document.getElementById('rihamTools').style.display=n==='ريهام'?'flex':'none';document.getElementById('rihamAttachBtn').hidden=n!=='ريهام';teamView();$('roomTitle').textContent=n+' · '+TEAM.find(x=>x[0]===n)[1];$('leaderFace').innerHTML=face(n);$('input').placeholder='اكتب رسالتك إلى '+n+'...';$('privateRoomNote').hidden=!PRIVATE.has(n);$('privateRoomNote').textContent=n==='جنى'?'استوديو جنى · توليد الصور محليًا':n==='ريهام'?'ريهام · ذاكرة محفوظة على خادم Hostinger VPS · تحليل الصور · مكالمة صوتية مباشرة':'محادثة خاصة · النموذج المحلي فقط';$('roomImageBtn').hidden=n!=='جنى';$('input').value='';growInput();
 if(n==='ريهام'){try{conversation=JSON.parse(localStorage.getItem('2027m-riham-chat')||'[]')}catch(e){conversation=[]}}else if(PRIVATE.has(n)){conversation=privateSessions.get(n)||[]}else{try{conversation=JSON.parse(localStorage.getItem(n==='ليان'?'2027m-chat':'2027m-chat:'+n)||'[]')}catch(e){conversation=[]}}if(!Array.isArray(conversation))conversation=[];
