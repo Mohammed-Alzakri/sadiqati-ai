@@ -1,4 +1,4 @@
-import json, os, re, time, hashlib, hmac, urllib.request, urllib.parse, urllib.error, html, socket, ipaddress, threading, http.client, ssl
+import base64, json, os, re, time, hashlib, hmac, urllib.request, urllib.parse, urllib.error, html, socket, ipaddress, threading, http.client, ssl
 from html.parser import HTMLParser
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from collections import deque, defaultdict
@@ -23,7 +23,7 @@ TEAM=[
  ("شهد","مديرة الأتمتة","الجدولة، سير العمل، المهام المتكررة"),
  ("نوف","مديرة الملفات","المستندات، الملفات، التقارير والأرشفة"),
  ("ريم","المساعدة الشخصية الخاصة","الأمور الشخصية والحسابات والفواتير والمواعيد والبريد بعد الموافقة"),
- ("ريهام","منظمة الأعمال الخاصة","تنظيم الأولويات والخطط والمشاريع والمهام الخاصة بالمالك")
+ ("ريهام","المساعدة الشخصية المتعلمة","ذاكرة تعليمات محمد، تحليل الصور، البحث، المحادثة الصوتية")
 ]
 BY_NAME={a[0]:a for a in TEAM}
 PRIVATE={"جنى","ريم","ريهام"}
@@ -59,17 +59,23 @@ AGENT_MODELS={
 "تالا":"qwen3:8b","رغد":"deepseek-r1:7b","هيا":"qwen3:8b",
 "دانا":"qwen3:8b","ميس":"qwen3:8b","رنا":"deepseek-r1:7b",
 "شهد":"deepseek-r1:7b","نوف":"qwen3:8b","ريم":"qwen3:8b",
-"ريهام":"deepseek-r1:7b"}
+"ريهام":"qwen3:8b"}
 def select_model(deep=False,name=None):
  names=installed_models()
  preferred=AGENT_MODELS.get(name)
  candidates=([preferred] if preferred else [])+([MODEL_BALANCED,MODEL_FAST,MODEL] if deep else [MODEL_FAST,MODEL_BALANCED,MODEL])
  return next((m for m in candidates if m in names),MODEL)
-def speak(prompt,history=None,max_tokens=110,on_token=None,deep=False,name=None):
+def speak(prompt,history=None,max_tokens=110,on_token=None,deep=False,name=None,image=None):
  messages=[{"role":"system","content":prompt[:4400]}]
  for item in (history or [])[-10:]:
   if isinstance(item,dict) and item.get("role") in ("user","assistant"):messages.append({"role":item["role"],"content":str(item.get("content",""))[:1000]})
- model=select_model(deep,name);payload={"model":model,"stream":True,"keep_alive":"15m","messages":messages,"options":{"num_predict":max_tokens,"num_ctx":4096 if not deep else 6144,"num_thread":3,"temperature":0.45}}
+ if image:
+  model="gemma3:4b" if "gemma3:4b" in installed_models() else select_model(deep,name)
+  for msg in reversed(messages):
+   if msg["role"]=="user":
+    msg["images"]=[image];break
+ else:model=select_model(deep,name)
+ payload={"model":model,"stream":True,"keep_alive":"15m","messages":messages,"options":{"num_predict":max_tokens,"num_ctx":4096 if not deep else 6144,"num_thread":3,"temperature":0.45}}
  if model.startswith("qwen3") or model.startswith("deepseek-r1"):payload["think"]=False
  req=urllib.request.Request(OLLAMA+"/api/chat",json.dumps(payload,ensure_ascii=False).encode(),{"Content-Type":"application/json"})
  parts=[]
@@ -206,7 +212,7 @@ def public_github_repo(message):
  except urllib.error.HTTPError as e:return {"repo":owner+"/"+repo,"http_status":e.code,"error":"تعذر قراءة مستودع عام"}
  except Exception as e:return {"repo":owner+"/"+repo,"error":type(e).__name__}
 
-def answer(message,history=None,room="ليان",emit=None,voice=False,mode="auto"):
+def answer(message,history=None,room="ليان",emit=None,voice=False,mode="auto",memory=None,image=None):
  t=message.strip()[:2500]
  if not t:return []
  if room not in BY_NAME:room="ليان"
@@ -222,9 +228,29 @@ def answer(message,history=None,room="ليان",emit=None,voice=False,mode="auto
   return response
  if room=="ريم":
   add("ريم","reply","افتح محادثة ريم المشفرة من القائمة الجانبية.");return result
- if room in ("جنى","ريهام"):
+ if room=="ريهام":
+  memories=[str(x)[:500] for x in (memory or []) if isinstance(x,str)][:80]
+  knowledge="\\n".join(memories)[:9500]
+  evidence={}
+  if any(k in normalize(t) for k in ("ابحث","بحث","تحقق","معلومات حديثه","آخر الأخبار","اخر الاخبار")):
+   evidence["search"]=web_search(t,False)
+  if urls_in(t):evidence["websites"]={u:quick_site_check(u) for u in urls_in(t)}
+  if evidence:add(room,"tool","نتائج الأدوات الفعلية:\\n"+json.dumps(evidence,ensure_ascii=False)[:6500])
+  prompt=("أنت ريهام، المساعدة الشخصية لمحمد، وهو مديرك وصاحب التعليمات. "
+          "تحدثي بصيغة مؤنثة رقيقة وطبيعية، وتجنبي التكرار والمقدمات. "
+          "نفذي تعليماته في حدود الأدوات الفعلية، ولا تدعي إنجازًا غير مثبت. "
+          "استفيدي من الذاكرة المحفوظة، وميزي بين تفضيلاته والحقائق الخارجية. "
+          "عند تحليل صورة صفي المرئي فقط واذكري عدم اليقين. "
+          "ذاكرة محمد وتعليماته:\\n"+knowledge+"\\nنتائج الأدوات:\\n"+json.dumps(evidence,ensure_ascii=False)[:4000])
+  try:
+   h=(history or [])[-8:]+[{"role":"user","content":t}]
+   response=speak(prompt,h,110 if voice else 450,None,mode=="deep",name=room,image=image)
+  except Exception:response="تعذر تشغيل النموذج المحلي أو تحليل الصورة."
+  add(room,"reply",response)
+  return result
+ if room=="جنى":
   a=BY_NAME[room]
-  prompt=f"أنت {room}، {a[1]}. تعملين مع المالك فقط عبر النموذج المحلي. مهارتك: {a[2]}. لا استدعاء لفريق أو خدمة خارجية. أجيبي بالعربية مباشرة. عالجي طلبه، ولا تدعي توليد صورة أو تنفيذ عمل غير متاح."
+  prompt=f"أنت {room}، {a[1]}. مهارتك: {a[2]}. أجيبي بالعربية مباشرة، ولا تدعي توليد صورة غير مثبت."
   reply(room,prompt,(history or [])[-4:]+[{"role":"user","content":t}],110 if voice else 350,mode=="deep")
   return result
  people=choose(t,room)
@@ -338,17 +364,26 @@ class Handler(BaseHTTPRequestHandler):
     return self.send_json(200,{"agent":name,"reply":reply})
    if not message.strip():return self.send_json(400,{"error":"أدخل رسالة"})
    room=str(d.get("room","ليان"))
+   memory=d.get("memory",[]) if room=="ريهام" else []
+   if not isinstance(memory,list):memory=[]
+   image=d.get("image") if room=="ريهام" else None
+   if image is not None:
+    if not isinstance(image,str) or len(image)>1500000 or not re.fullmatch(r"[A-Za-z0-9+/=]+",image):return self.send_json(400,{"error":"الصورة غير صالحة أو كبيرة"})
+    try:
+     raw=base64.b64decode(image,validate=True)
+     if len(raw)>1100000 or not (raw.startswith(bytes.fromhex("89504e47")) or raw.startswith(bytes.fromhex("ffd8")) or raw.startswith(b"RIFF")):return self.send_json(400,{"error":"صيغة الصورة غير مدعومة"})
+    except Exception:return self.send_json(400,{"error":"تعذر قراءة الصورة"})
    if d.get("stream") is True:
     self.send_response(200);self.send_header("Content-Type","application/x-ndjson; charset=utf-8");self.send_header("Cache-Control","no-store");self.send_header("X-Accel-Buffering","no");self.send_header("Connection","close");self.end_headers()
     def emit(item):
      self.wfile.write((json.dumps(item,ensure_ascii=False)+"\n").encode("utf-8"));self.wfile.flush()
-    try:answer(message,history[-10:],room,emit,bool(d.get("voice")),str(d.get("mode","auto")))
+    try:answer(message,history[-10:],room,emit,bool(d.get("voice")),str(d.get("mode","auto")),memory,image)
     except (BrokenPipeError,ConnectionResetError):pass
     except Exception: 
      try:emit({"agent":room if room in BY_NAME else "ليان","kind":"error","text":"تعذر إكمال الرد."})
      except Exception:pass
     self.close_connection=True;return
-   messages=answer(message,history[-10:],room,voice=bool(d.get("voice")),mode=str(d.get("mode","auto")))
+   messages=answer(message,history[-10:],room,voice=bool(d.get("voice")),mode=str(d.get("mode","auto")),memory=memory,image=image)
    return self.send_json(200,{"messages":messages,"model":MODEL})
   except Exception as e:
    print("API error:",type(e).__name__,str(e)[:200],flush=True)
