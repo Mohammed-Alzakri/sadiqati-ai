@@ -382,7 +382,7 @@ class Handler(BaseHTTPRequestHandler):
   if p not in ("/api/message","/api/chat"):return self.send_error(404)
   try:
    n=int(self.headers.get("Content-Length","0"))
-   if n<1 or n>28000:return self.send_json(413,{"error":"رسالة غير صالحة"})
+   if n<1 or n>1600000:return self.send_json(413,{"error":"رسالة أو صورة كبيرة جدًا"})
    d=json.loads(self.rfile.read(n))
    message=str(d.get("message",""))[:2500]
    history=d.get("history",[])
