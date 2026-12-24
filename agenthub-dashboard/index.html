@@ -191,7 +191,28 @@ function createMic(){if(!Recognition){toast('المتصفح لا يدعم الم
 function startMic(){if(busy||reading||voicePending||listening||micStarting||reemBusy)return;mic=createMic();if(!mic){if(meeting)endCall();return}try{micStarting=true;mic.start()}catch(e){micStarting=false;endCall();toast('الميكروفون غير جاهز حاليًا')}}
 function stopMic(){const old=mic;mic=null;if(old){try{old.abort()}catch(e){}}listening=false;micStarting=false;$('micBtn').classList.remove('active')}
 function scheduleMic(){clearTimeout(scheduleMic.timer);scheduleMic.timer=setTimeout(()=>{if(meeting&&!reading&&!busy&&!voicePending&&!listening&&!micStarting&&!reemBusy)startMic()},350)}
-function toggleMic(){if(listening||micStarting){stopMic();return}startMic()}
+let localRecorder=null,localAudioChunks=[],localStream=null;
+async function localSpeechToggle(){
+ if(localRecorder&&localRecorder.state==='recording'){localRecorder.stop();return}
+ try{
+  if(!navigator.mediaDevices||!window.MediaRecorder)throw Error('التسجيل غير مدعوم في المتصفح');
+  localStream=await navigator.mediaDevices.getUserMedia({audio:true});
+  const mime=['audio/webm;codecs=opus','audio/webm','audio/ogg'].find(x=>MediaRecorder.isTypeSupported(x));
+  localRecorder=new MediaRecorder(localStream,mime?{mimeType:mime}:undefined);localAudioChunks=[];
+  localRecorder.ondataavailable=e=>{if(e.data.size)localAudioChunks.push(e.data)};
+  localRecorder.onstop=async()=>{
+   localStream.getTracks().forEach(t=>t.stop());$('micBtn').classList.remove('active');callStatus('جاري تحويل الصوت إلى نص...');
+   try{
+    const blob=new Blob(localAudioChunks,{type:localRecorder.mimeType});if(blob.size>8000000)throw Error('التسجيل طويل جدًا');
+    const r=await fetch('/api/speech/transcribe',{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:blob});
+    const d=await r.json();if(!r.ok)throw Error(d.error||'تعذر التعرف على الصوت');
+    if(d.text&&d.text.trim()){$('input').value=d.text.trim();growInput();send()}else toast('لم يُكتشف كلام واضح');
+   }catch(e){toast('الصوت: '+e.message)}finally{callStatus('اضغط الميكروفون للتحدث')}
+  };
+  localRecorder.start();$('micBtn').classList.add('active');callStatus('أسجل صوتك... اضغط الميكروفون للإرسال');
+ }catch(e){toast('الميكروفون: '+e.message)}
+}
+function toggleMic(){if(active==='ريهام'&&!callReem){localSpeechToggle();return}if(listening||micStarting){stopMic();return}startMic()}
 function endCall(){meeting=false;callReem=false;clearTimeout(scheduleMic.timer);stopMic();cancelVoice();$('meetingBtn').classList.remove('active');$('callPanel').hidden=true;$('reemCallBtn').textContent='محادثة صوتية محلية';callStatus('تم إيقاف المكالمة')}
 function toggleMeeting(reem=false){if(meeting){endCall();return}if(!Recognition||!availableSpeech()){toast('الصوت غير متاح في هذا المتصفح');return}callReem=!!reem;meeting=true;setSound(true);$('meetingBtn').classList.add('active');$('callPanel').hidden=!!reem;$('reemCallBtn').textContent=reem?'إنهاء المكالمة':'محادثة صوتية محلية';callStatus('تهيئة المكالمة…',reem?'ريم':active);startMic()}
 async function health(){try{const r=await fetch('/api/health',{cache:'no-store'});const d=await r.json();const label=r.ok&&d.ok?'النموذج المحلي يعمل · '+d.model:'النموذج غير متصل';$('healthText').textContent=label;$('sidebarHealth').textContent=label;$('health').classList.toggle('online',r.ok&&d.ok)}catch(e){$('healthText').textContent='تعذر التحقق من النموذج';$('sidebarHealth').textContent='تعذر التحقق من النموذج'}}
