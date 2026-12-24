@@ -432,6 +432,23 @@ class Handler(BaseHTTPRequestHandler):
   self.send_error(404)
  def do_POST(self):
   p=urlparse(self.path).path
+  if p=="/api/speech/synthesize":
+   try:
+    n=int(self.headers.get("Content-Length","0"))
+    if not 0<n<=1800:return self.send_json(413,{"error":"النص طويل"})
+    d=json.loads(self.rfile.read(n))
+    name=str(d.get("speaker","ليان"))
+    female=(0,2,4,6)
+    agents=list(BY_NAME)
+    voice=female[(agents.index(name) if name in agents else 0)%4]
+    body=json.dumps({"text":str(d.get("text",""))[:280],"voice":voice},ensure_ascii=False).encode()
+    req=urllib.request.Request("http://127.0.0.1:8768/synthesize",body,{"Content-Type":"application/json"})
+    with urllib.request.urlopen(req,timeout=80) as r:audio=r.read(4000000)
+    self.send_response(200);self.send_header("Content-Type","audio/wav");self.send_header("Content-Length",str(len(audio)));self.send_header("Cache-Control","no-store");self.end_headers();self.wfile.write(audio);return
+   except Exception as e:
+    print("TTS_ERROR",type(e).__name__,str(e)[:180],flush=True)
+    return self.send_json(502,{"error":"محرك الأصوات غير جاهز"})
+
   if p=="/api/speech/transcribe":
    try:
     n=int(self.headers.get("Content-Length","0"))
