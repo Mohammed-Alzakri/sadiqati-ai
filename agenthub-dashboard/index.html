@@ -167,12 +167,12 @@ async function send(){const input=$('input'),message=input.value.trim()||(active
 if(!PRIVATE.has(active)&&!/@\s*\S/.test(message)){const privateName=[...PRIVATE].find(n=>new RegExp('(?:^|\\s)(?:يا\\s*|@)?'+n+'(?:[\\s،,.؟]|$)').test(message));if(privateName){input.value='';growInput();mention(privateName);if(privateName!=='ريم'){$('input').value=message;growInput();return send()}return}}
 if(active==='ريهام'){try{await rihamRemember(message)}catch(e){toast('فشل حفظ الذاكرة على الخادم: '+e.message)}}
 if(active==='ليان'&&/ناقش|تحاور|دردش|تكلمي مع/.test(message)&&/سارة|نور|روان|لمى|تالا|رغد|هيا|دانا|ميس|رنا|شهد|نوف/.test(message)){setSound(true);toast('تم تفعيل أصوات المساعدات أثناء الحوار')}input.value='';growInput();add('أنت',message,'user');setBusy(true);if(listening||micStarting)stopMic();callStatus('أحلل طلبك الآن…',active);const wait=document.createElement('div');wait.className='entry pending';wait.innerHTML='<span class="face avatar-small">'+active[0]+'</span><div class="entry-body"><div class="entry-label">'+active+'</div><div class="entry-text">تكتب الآن...</div></div>';$('messages').append(wait);$('scroll').scrollTop=$('scroll').scrollHeight;
-let draft=null,draftName='',received=0,newContext=[{role:'user',content:message}];
+let draft=null,draftName='',received=0,spokenSequence=Promise.resolve(),newContext=[{role:'user',content:message}];
 function clearDraft(){if(draft){draft.remove();draft=null;draftName=''}}
 function accept(m){if(!m||!m.text||!m.agent)return;
  if(m.kind==='progress'){wait.querySelector('.entry-label').textContent=m.agent;wait.querySelector('.entry-text').textContent=m.text;return}
  if(m.kind==='delta'){wait.remove();if(draftName!==m.agent||!draft){clearDraft();draft=document.createElement('div');draft.className='entry pending';draft.innerHTML='<span class="face avatar-small"></span><div class="entry-body"><div class="entry-label"></div><div class="entry-text"></div></div>';draft.querySelector('.face').textContent=m.agent[0];draft.querySelector('.entry-label').textContent=m.agent;$('messages').append(draft);draftName=m.agent}draft.querySelector('.entry-text').textContent+=m.text;$('scroll').scrollTop=$('scroll').scrollHeight;return}
- clearDraft();wait.remove();received++;add(m.agent,m.text,m.kind);if(!['handoff','tool','error'].includes(m.kind)){newContext.push({role:'assistant',content:m.agent+': '+m.text});if(sound)queueVoice(m.agent,m.text)}}
+ clearDraft();wait.remove();received++;if(!['handoff','tool','error'].includes(m.kind)){newContext.push({role:'assistant',content:m.agent+': '+m.text});if(sound&&active==='ليان'){const agent=m.agent,text=m.text;spokenSequence=spokenSequence.then(async()=>{if(!sound){add(agent,text,m.kind);return}await speakAndReveal(agent,text,m.kind)}).catch(e=>{add(agent,text,m.kind)});return}add(m.agent,m.text,m.kind);if(sound)queueVoice(m.agent,m.text)}else add(m.agent,m.text,m.kind)}
 
 try{const r=await fetch('/api/message',{method:'POST',headers:{'Content-Type':'application/json',...(active==='ريهام'?{'X-Riham-Token':rihamToken()}: {})},body:JSON.stringify({message,history:context.slice(-8),room:active,stream:true,voice:meeting,mode:modelMode,image:active==='ريهام'?rihamImage:null,image_url:active==='ريهام'?rihamImageUrl:null})});if(!r.ok)throw Error('HTTP '+r.status);
 if((r.headers.get('content-type')||'').includes('application/x-ndjson')&&r.body){const reader=r.body.getReader(),decoder=new TextDecoder();let buffer='';for(;;){const {done,value}=await reader.read();if(done)break;buffer+=decoder.decode(value,{stream:true});let lines=buffer.split('\n');buffer=lines.pop();for(const line of lines)if(line.trim())accept(JSON.parse(line))}buffer+=decoder.decode();if(buffer.trim())accept(JSON.parse(buffer))}else{let obj=await r.json();for(const m of obj.messages||[])accept(m)}if(!received)throw Error('لم يصل رد');context.push(...newContext);if(context.length>24)context=context.slice(-24)}
@@ -185,6 +185,24 @@ function setSound(v){sound=v;$('soundBtn').classList.toggle('active',v);$('sound
 function toggleSound(){setSound(!sound);toast(sound?'تم تشغيل قراءة الردود':'تم إيقاف الصوت')}
 function chooseVoice(name,localOnly){if(!availableSpeech())return null;let arabic=speechSynthesis.getVoices().filter(v=>v.lang&&v.lang.toLowerCase().startsWith('ar')&&(!localOnly||v.localService));const female=arabic.filter(v=>/female|salma|zariyah|layla|maryam|amany|fatima|mouna|laila|hoda|naayfah/i.test(v.name));let arr=female.length?female:arabic;const index=TEAM.findIndex(a=>a[0]===name);return arr.length?arr[Math.max(index,0)%arr.length]:null}
 function cancelVoice(){voiceGeneration++;voicePending=0;reading=false;if(availableSpeech())speechSynthesis.cancel();ttsQueue=Promise.resolve()}
+async function speakAndReveal(name,txt,kind){
+ const gen=voiceGeneration;
+ voicePending++;
+ try{
+  const req=await fetch('/api/speech/synthesize',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({speaker:name,text:String(txt).slice(0,200)})});
+  if(!req.ok)throw Error('TTS '+req.status);
+  const blob=await req.blob(),url=URL.createObjectURL(blob);
+  if(gen!==voiceGeneration||!sound){URL.revokeObjectURL(url);add(name,txt,kind);return}
+  const audio=new Audio(url);
+  try{
+   await audio.play();
+   add(name,txt,kind);
+   reading=true;callStatus(name+' تتحدث الآن…',name);
+   await new Promise(resolve=>{let done=false;const finish=()=>{if(done)return;done=true;resolve()};audio.onended=finish;audio.onerror=finish;setTimeout(finish,45000)});
+  }finally{audio.pause();URL.revokeObjectURL(url);reading=false}
+ }catch(e){add(name,txt,kind);callStatus('تعذر تشغيل الصوت، ظهر الرد نصيًا',name)}
+ finally{voicePending=Math.max(0,voicePending-1)}
+}
 function queueVoice(name,txt){
  if(!sound)return;
  const gen=voiceGeneration;
