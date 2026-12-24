@@ -287,7 +287,7 @@ def answer(message,history=None,room="ليان",emit=None,voice=False,mode="auto
   return result
  # Liayan directs a real multi-agent conversation; each turn receives the other agent's latest response.
  if room=="ليان" and any(w in normalize(t) for w in ("ناقشي","ناقش","تحاوري","تحاور","تكلمي مع","اتحدثي مع","دردشي مع","تناقشي","ناقشوا")):
-  invited=[n for n in BY_NAME if n not in ("ليان","ريم","ريهام","جنى") and re.search(r"(?<!\\w)"+re.escape(n)+r"(?!\\w)",t)]
+  invited=[n for n in BY_NAME if n not in ("ليان","ريم","ريهام","جنى") and re.search(r"(?<!\w)"+re.escape(n)+r"(?!\w)",t)]
   if invited:
    participants=["ليان"]+invited[:3]
    turns=8 if len(participants)==2 else 9
@@ -296,11 +296,11 @@ def answer(message,history=None,room="ليان",emit=None,voice=False,mode="auto
     name=participants[step%len(participants)]
     other=participants[(step+1)%len(participants)]
     role=BY_NAME[name]
-    dialogue="\\n".join(x["speaker"]+": "+x["text"] for x in conversation[-8:])
+    dialogue="\n".join(x["speaker"]+": "+x["text"] for x in conversation[-8:])
     prompt=("أنت "+name+"، "+role[1]+". تتحدثين ضمن حوار جماعي مباشر تديره ليان. "
      "تحدثي بالعربية الطبيعية بعبارات قصيرة حيوية، وردي على الفكرة المحددة في آخر رسالة من زميلتك. "
      "خاطبي "+other+" باسمها، واسأليها سؤالًا جديدًا أحيانًا. لا تكرري كلام الآخرين، ولا تختلقي حقائق عن ماركات أو أسعار. "
-     "لا تصفي ما تفعلينه بل تحدثي مباشرة. الحوار الأصلي: "+t+"\\nما قيل حتى الآن:\\n"+dialogue)
+     "لا تصفي ما تفعلينه بل تحدثي مباشرة. الحوار الأصلي: "+t+"\nما قيل حتى الآن:\n"+dialogue)
     try:
      response=speak(prompt,[{"role":"user","content":"أكملي النقاش الآن برسالة واحدة قصيرة موجّهة إلى "+other}],140,None,mode=="deep",name=name)
     except Exception as err:
