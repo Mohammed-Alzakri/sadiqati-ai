@@ -1,4 +1,4 @@
-import base64, secrets, sqlite3, json, os, re, time, hashlib, hmac, urllib.request, urllib.parse, urllib.error, html, socket, ipaddress, threading, http.client, ssl
+import base64, secrets, sqlite3, json, os, re, time, hashlib, hmac, urllib.request, urllib.parse, urllib.error, html, socket, ipaddress, threading, http.client, ssl, zipfile, io
 from html.parser import HTMLParser
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from collections import deque, defaultdict
@@ -537,6 +537,23 @@ class Handler(BaseHTTPRequestHandler):
   self.send_response(status);self.send_header("Content-Type","application/json; charset=utf-8");self.send_header("Cache-Control","no-store");self.send_header("Content-Length",str(len(raw)));self.send_header("X-Content-Type-Options","nosniff");self.end_headers();self.wfile.write(raw)
  def do_GET(self):
   p=urlparse(self.path).path
+  if p=="/download/2027-connector.zip":
+   try:
+    url="https://raw.githubusercontent.com/Mohammed-Alzakri/sadiqati-ai/0331f8036b797489c99ebb042b277ef8d9fc0a39/wordpress-2027/connector-2027.php"
+    with urllib.request.urlopen(url,timeout=20) as r:plugin=r.read(150000)
+    if not plugin.startswith(b"<?php") or b"Plugin Name: 2027 Connector" not in plugin:raise ValueError("Plugin source invalid")
+    buf=io.BytesIO()
+    with zipfile.ZipFile(buf,"w",zipfile.ZIP_DEFLATED) as z:z.writestr("connector-2027/connector-2027.php",plugin)
+    data=buf.getvalue()
+    self.send_response(200)
+    self.send_header("Content-Type","application/zip")
+    self.send_header("Content-Disposition",'attachment; filename="2027-connector.zip"')
+    self.send_header("Content-Length",str(len(data)))
+    self.send_header("Cache-Control","public, max-age=3600")
+    self.end_headers();self.wfile.write(data);return
+   except Exception as e:
+    print("PLUGIN_ZIP_ERROR",type(e).__name__,str(e)[:140],flush=True)
+    return self.send_json(503,{"error":"Plugin download unavailable"})
   if p=="/api/riham/memory":
    token=riham_token(self.headers)
    if not token:return self.send_json(401,{"error":"مفتاح ريهام مطلوب"})
