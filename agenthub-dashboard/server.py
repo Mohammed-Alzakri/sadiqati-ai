@@ -203,6 +203,13 @@ def quick_site_check(url):
   except Exception as e:checks[label]={"error":type(e).__name__,"message":str(e)[:130]}
  return checks
 
+def local_seo_audit(url):
+ try:
+  body=json.dumps({"url":url}).encode()
+  req=urllib.request.Request("http://127.0.0.1:8772/audit",body,{"Content-Type":"application/json"})
+  with urllib.request.urlopen(req,timeout=40) as r:return json.loads(r.read(50000))
+ except Exception as e:return {"available":False,"error":type(e).__name__}
+
 def web_search(query,google=False):
  # Optional self-hosted metasearch backend; no fake results or silently substituted engines.
  base=os.getenv("SEARXNG_URL","").rstrip("/")
@@ -291,6 +298,7 @@ def answer(message,history=None,room="ليان",emit=None,voice=False,mode="auto
   site=urls_in(t)[0]
   if emit:emit({"agent":"ليان","kind":"progress","text":"أوزّع فحص الموقع على الفريق…"})
   checks=quick_site_check(site)
+  seo=local_seo_audit(site)
   page=checks.get("الصفحة",{})
   robots=checks.get("robots.txt",{})
   sitemap=checks.get("sitemap.xml",{})
@@ -298,7 +306,7 @@ def answer(message,history=None,room="ليان",emit=None,voice=False,mode="auto
   criteria={"HTTP 200":page.get("status")==200,"عنوان الصفحة":bool(page.get("title")),"وصف ميتا":bool(page.get("description")),"Canonical":bool(page.get("canonical")),"H1":any(str(h).lower().startswith("h1") for h in page.get("headings",[])),"Sitemap XML":bool(sitemap.get("xml_sitemap")),"robots.txt متاح":robots.get("status")==200,"وصف الصور":page.get("images_without_alt")==0 and page.get("images",0)>0}
   score=sum(criteria.values())*100//len(criteria)
   add("ليان","reply",f"بدأ فريق العمل فحص {site}. مؤشر الفحص التقني الأولي {score}%، وليس تقييم جوجل أو ترتيب البحث.")
-  add("نور","reply","نتيجة الفحص: "+str(score)+"%. "+ "؛ ".join(k+(" ✓" if v else " يحتاج مراجعة") for k,v in criteria.items())+". لا تتوفر هنا بيانات Search Console عن الفهرسة أو النقرات.")
+  add("نور","reply","نتيجة الفحص: "+str(score)+"%. "+ "؛ ".join(k+(" ✓" if v else " يحتاج مراجعة") for k,v in criteria.items())+". "+("محرك SEO المحلي: "+str(seo.get("score"))+"%، زمن الاستجابة "+str(seo.get("response_seconds"))+" ثانية؛ صور بلا وصف "+str(seo.get("images_missing_alt"))+"." if "score" in seo else "محرك SEO المستقل غير متاح.")+" لا تتوفر هنا بيانات Search Console عن الفهرسة أو النقرات.")
   add("هيا","reply",f"حالة الرئيسية: {page.get('status','غير متاحة')}. robots.txt: {robots.get('status','غير متاح')}. خريطة XML: "+("مكتشفة" if sitemap.get("xml_sitemap") else "لم تثبت")+".")
   search=web_search("site:"+urlparse(site).hostname,True)
   if search.get("available"):
