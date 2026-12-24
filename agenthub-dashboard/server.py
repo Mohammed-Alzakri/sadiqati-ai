@@ -288,7 +288,7 @@ def answer(message,history=None,room="ليان",emit=None,voice=False,mode="auto
   return result
  # Liayan facilitates a directed dialogue: the recipient speaks first, and every turn sees earlier replies.
  if room=="ليان" and any(w in normalize(t) for w in ("ناقشي","ناقش","تحاوري","تحاور","تكلمي مع","اتحدثي مع","دردشي مع","تناقشي","ناقشوا")):
-  invited=[n for n in BY_NAME if n not in ("ليان","ريم","ريهام","جنى") and re.search(r"(?<!\\w)"+re.escape(n)+r"(?!\\w)",t)]
+  invited=[n for n in BY_NAME if n not in ("ليان","ريم","ريهام","جنى") and re.search(r"(?<!\w)"+re.escape(n)+r"(?!\w)",t)]
   if invited:
    participants=invited[:3]+["ليان"]
    research_requested=any(x in normalize(t) for x in ("ابحث","بحث","مصادر","ادله","دليل","جوجل","google","ترجم","الصين","روسيا","تيك توك","انستجرام","يوتيوب"))
@@ -299,7 +299,7 @@ def answer(message,history=None,room="ليان",emit=None,voice=False,mode="auto
     name=participants[step%len(participants)]
     other=participants[(step+1)%len(participants)]
     role=BY_NAME[name]
-    dialogue="\\n".join(x["speaker"]+": "+x["text"] for x in conversation[-8:])
+    dialogue="\n".join(x["speaker"]+": "+x["text"] for x in conversation[-8:])
     research_context=json.dumps(evidence,ensure_ascii=False)[:3500] if evidence else "لم يُطلب بحث خارجي."
     prompt=("أنت "+name+"، "+role[1]+". هذه محادثة جماعية حقيقية يديرها نظام ليان. "
      "لهجتك الحوارية المفضلة: "+DIALECTS.get(name,"عربية")+". استخدمي مفردات طبيعية بدون افتعال لهجة أو ادعاء صوت مسجل باللهجة. "
@@ -309,10 +309,10 @@ def answer(message,history=None,room="ليان",emit=None,voice=False,mode="auto
      "ناقشي بعمق مع أمثلة دقيقة، ولا تختلقي مصادر أو علامات تجارية أو روابط أو اقتباسات. "
      "إن لم تتوفر مصادر موثقة فقولي ذلك، وميزي الرأي عن الحقيقة. "
      "استعملي اللغة التي يطلبها محمد ويمكنك ترجمة العبارات عند الطلب. "
-     "موضوع النقاش: "+t+"\\nنتائج البحث المتاحة: "+research_context+"\\nسجل الحديث:\\n"+dialogue)
+     "موضوع النقاش: "+t+"\nنتائج البحث المتاحة: "+research_context+"\nسجل الحديث:\n"+dialogue)
     try:
      response=speak(prompt,[{"role":"user","content":"وجّهي مداخلتك إلى "+other+"، وردّي على آخر فكرة دون ذكر اسمك."}],190,None,mode=="deep",name=name).strip()
-     response=re.sub(r"^\\s*(?:أنا\\s+)?"+re.escape(name)+r"\\s*[:：،-]\\s*","",response)
+     response=re.sub(r"^\s*(?:أنا\s+)?"+re.escape(name)+r"\s*[:：،-]\s*","",response)
     except Exception as err:
      print("TEAM_DIALOGUE_ERROR",name,type(err).__name__,str(err)[:120],flush=True)
      add(name,"error","تعذر تشغيل النموذج المحلي لهذه المساعدة.");break
