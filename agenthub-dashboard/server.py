@@ -78,7 +78,7 @@ def speak(prompt,history=None,max_tokens=110,on_token=None,deep=False,name=None,
  else:
   available=installed_models()
   model="huihui_ai/dolphin3-abliterated:latest" if name=="ريهام" and "huihui_ai/dolphin3-abliterated:latest" in available else select_model(deep,name)
- payload={"model":model,"stream":True,"keep_alive":"0","messages":messages,"options":{"num_predict":max_tokens,"num_ctx":2048 if not deep else 3072,"num_thread":3,"temperature":0.45}}
+ payload={"model":model,"stream":True,"keep_alive":"10m","messages":messages,"options":{"num_predict":max_tokens,"num_ctx":2048 if not deep else 3072,"num_thread":3,"temperature":0.45}}
  if model.startswith("qwen3") or model.startswith("deepseek-r1"):payload["think"]=False
  req=urllib.request.Request(OLLAMA+"/api/chat",json.dumps(payload,ensure_ascii=False).encode(),{"Content-Type":"application/json"})
  parts=[]
@@ -295,7 +295,7 @@ def answer(message,history=None,room="ليان",emit=None,voice=False,mode="auto
    evidence=web_search(t,False) if research_requested else None
    if evidence is not None:add("ليان","tool","نتائج البحث الفعلية: "+json.dumps(evidence,ensure_ascii=False)[:4300])
    conversation=[]
-   for step in range(8 if len(participants)==2 else 9):
+   for step in range(6 if len(participants)==2 else 9):
     name=participants[step%len(participants)]
     other=participants[(step+1)%len(participants)]
     role=BY_NAME[name]
@@ -303,7 +303,7 @@ def answer(message,history=None,room="ليان",emit=None,voice=False,mode="auto
     research_context=json.dumps(evidence,ensure_ascii=False)[:3500] if evidence else "لم يُطلب بحث خارجي."
     prompt=("أنت "+name+"، "+role[1]+". هذه محادثة جماعية حقيقية يديرها نظام ليان. "
      "لهجتك الحوارية المفضلة: "+DIALECTS.get(name,"عربية")+". استخدمي مفردات طبيعية بدون افتعال لهجة أو ادعاء صوت مسجل باللهجة. "
-     "ابدئي الكلام مباشرة ولا تقولي اسمك ولا تقدمي نفسك ولا تكتبي عنواناً لرسالتك. "
+     "كل مداخلة جملة أو جملتان فقط، بحد أقصى 28 كلمة، بدون مقدمات أو تكرار. ابدئي الكلام مباشرة ولا تقولي اسمك ولا تقدمي نفسك ولا تكتبي عنواناً لرسالتك. "
      "خاطبي "+other+" باسمها فقط عند الحاجة، وأجيبي عما قالته المتحدثة السابقة. "
      "يمكن التعبير عن الدهشة أو التردد أو الضحك بكلمات قصيرة طبيعية عند مناسبة السياق، دون المبالغة أو تكرارها. "
      "ناقشي بعمق مع أمثلة دقيقة، ولا تختلقي مصادر أو علامات تجارية أو روابط أو اقتباسات. "
@@ -311,7 +311,7 @@ def answer(message,history=None,room="ليان",emit=None,voice=False,mode="auto
      "استعملي اللغة التي يطلبها محمد ويمكنك ترجمة العبارات عند الطلب. "
      "موضوع النقاش: "+t+"\nنتائج البحث المتاحة: "+research_context+"\nسجل الحديث:\n"+dialogue)
     try:
-     response=speak(prompt,[{"role":"user","content":"وجّهي مداخلتك إلى "+other+"، وردّي على آخر فكرة دون ذكر اسمك."}],190,None,mode=="deep",name=name).strip()
+     response=speak(prompt,[{"role":"user","content":"وجّهي مداخلتك إلى "+other+"، وردّي على آخر فكرة دون ذكر اسمك."}],65,None,mode=="auto",name=name).strip()
      response=re.sub(r"^\s*(?:أنا\s+)?"+re.escape(name)+r"\s*[:：،-]\s*","",response)
     except Exception as err:
      print("TEAM_DIALOGUE_ERROR",name,type(err).__name__,str(err)[:120],flush=True)
