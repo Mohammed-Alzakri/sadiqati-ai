@@ -404,6 +404,19 @@ class Handler(BaseHTTPRequestHandler):
   self.send_error(404)
  def do_POST(self):
   p=urlparse(self.path).path
+  if p=="/api/speech/transcribe":
+   try:
+    n=int(self.headers.get("Content-Length","0"))
+    if not 0<n<=8500000:return self.send_json(413,{"error":"التسجيل كبير جدًا"})
+    raw=self.rfile.read(n)
+    if not (raw[:4]==b"\\x1a\\x45\\xdf\\xa3" or raw[:4]==b"OggS" or raw[:4]==b"RIFF"):return self.send_json(400,{"error":"صيغة التسجيل غير مدعومة"})
+    boundary="----AgentHubSpeechBoundary"
+    body=("--"+boundary+"\\r\\nContent-Disposition: form-data; name=\\\"audio\\\"; filename=\\\"speech.webm\\\"\\r\\nContent-Type: audio/webm\\r\\n\\r\\n").encode()+raw+("\\r\\n--"+boundary+"--\\r\\n").encode()
+    req=urllib.request.Request("http://127.0.0.1:8767/transcribe",body,{"Content-Type":"multipart/form-data; boundary="+boundary})
+    with urllib.request.urlopen(req,timeout=180) as response:return self.send_json(200,json.loads(response.read()))
+   except Exception as e:
+    print("SPEECH_ERROR",type(e).__name__,str(e)[:200],flush=True)
+    return self.send_json(502,{"error":"محرك التفريغ الصوتي غير جاهز"})
   if p=="/api/image/jobs":
    if not image_authorized(self.headers.get("X-Jana-Key","")):return self.send_json(403,{"error":"مفتاح تشغيل جنى غير صحيح"})
    try:
