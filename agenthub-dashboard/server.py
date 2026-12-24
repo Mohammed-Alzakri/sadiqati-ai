@@ -296,7 +296,7 @@ def answer(message,history=None,room="ليان",emit=None,voice=False,mode="auto
  # @الفريق and @الفريق@روم: all-team orchestration with a factual work ledger.
  if room=="ليان" and ("@الفريق" in t or "@الفريق@روم" in t):
   subject=re.sub(r"@(?:الفريق|روم)","",t).strip()
-  subject=re.sub(r"^ليان[،,:\\s]*","",subject).strip()
+  subject=re.sub(r"^ليان[،,:\s]*","",subject).strip()
   if not subject:subject="مراجعة الأعمال الحالية وتوزيع مهام الفريق"
   sites=urls_in(subject)
   evidence={}
