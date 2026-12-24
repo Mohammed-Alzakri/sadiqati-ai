@@ -188,6 +188,20 @@ class Handler(BaseHTTPRequestHandler):
     with urllib.request.urlopen(OLLAMA+"/api/tags",timeout=5) as r: good=(r.status==200)
    except:good=False
    return self.send_json(200 if good else 503,{"ok":good,"model":MODEL,"mode":"director-first"})
+  if p=="/api/image/status":
+   return self.send_json(200,{"available":False,"encrypted_vault":True,"storage":"browser-indexeddb","installed_models":[],"message":"No verified private image generation service"})
+  if p in ("/photo-studio.css","/photo-studio.js"):
+   try:
+    filename=p[1:]
+    data=open("/app/"+filename,"rb").read()
+    self.send_response(200)
+    self.send_header("Content-Type","text/css; charset=utf-8" if filename.endswith(".css") else "application/javascript; charset=utf-8")
+    self.send_header("Cache-Control","no-cache")
+    self.send_header("X-Content-Type-Options","nosniff")
+    self.send_header("Content-Length",str(len(data)))
+    self.end_headers();self.wfile.write(data)
+   except: self.send_error(404)
+   return
   if p=="/api/team":
    return self.send_json(200,{"team":[{"name":a,"role":b,"skills":c} for a,b,c in TEAM]})
   if p in ("/","/index.html"):
