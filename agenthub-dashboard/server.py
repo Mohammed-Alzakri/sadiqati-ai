@@ -495,6 +495,42 @@ def riham_mode_set(token,mode):
   c.execute("CREATE TABLE IF NOT EXISTS preferences(owner TEXT PRIMARY KEY, mode TEXT NOT NULL, updated INTEGER NOT NULL)")
   c.execute("INSERT INTO preferences(owner,mode,updated) VALUES(?,?,?) ON CONFLICT(owner) DO UPDATE SET mode=excluded.mode,updated=excluded.updated",(owner,mode,int(time.time())))
 
+# 2027 WordPress one-click pairing. Keys are stored server-side, never returned by the public API.
+WP2027_DB=os.getenv("WP2027_DB","/data/wp2027.sqlite3")
+def wp2027_conn():
+ os.makedirs(os.path.dirname(WP2027_DB),exist_ok=True)
+ c=sqlite3.connect(WP2027_DB,timeout=15)
+ c.execute("CREATE TABLE IF NOT EXISTS sites (site TEXT PRIMARY KEY, title TEXT, callback TEXT, token TEXT NOT NULL, connected INTEGER NOT NULL)")
+ return c
+def wp2027_public_https(url):
+ p=urlparse(url)
+ if p.scheme!="https" or not p.hostname or p.username or p.password or p.port not in (None,443):raise ValueError("HTTPS site required")
+ ips=socket.getaddrinfo(p.hostname,443,type=socket.SOCK_STREAM)
+ if not ips or any(not ipaddress.ip_address(row[4][0]).is_global for row in ips):raise ValueError("Public host required")
+ return p
+def wp2027_verify(site,callback,token):
+ base=wp2027_public_https(site)
+ cb=wp2027_public_https(callback)
+ if base.hostname!=cb.hostname or not cb.path.endswith("/wp-json/agent2027/v1/bridge"):raise ValueError("Invalid callback")
+ class NoRedirect(urllib.request.HTTPRedirectHandler):
+  def redirect_request(self,req,fp,code,msg,headers,newurl):return None
+ opener=urllib.request.build_opener(NoRedirect)
+ req=urllib.request.Request(callback,headers={"Authorization":"Bearer "+token,"Accept":"application/json"})
+ with opener.open(req,timeout=14) as resp:
+  data=json.loads(resp.read(16000))
+  if resp.status!=200 or data.get("connected") is not True:raise ValueError("Callback not authorized")
+  remote=urlparse(str(data.get("site","")))
+  if remote.hostname!=base.hostname:raise ValueError("Site mismatch")
+ return True
+def wp2027_bridge(site,action,fields):
+ with wp2027_conn() as db:
+  row=db.execute("SELECT callback,token FROM sites WHERE site=?",(site,)).fetchone()
+ if not row:raise ValueError("Site not paired")
+ callback,token=row
+ wp2027_public_https(callback)
+ payload=json.dumps(dict(fields,action=action),ensure_ascii=False).encode()
+ req=urllib.request.Request(callback,payload,{"Content-Type":"application/json","Authorization":"Bearer "+token})
+ with urllib.request.urlopen(req,timeout=30) as r:return json.loads(r.read(50000))
 class Handler(BaseHTTPRequestHandler):
  def send_json(self,status,obj):
   raw=json.dumps(obj,ensure_ascii=False).encode("utf-8")
@@ -546,6 +582,22 @@ class Handler(BaseHTTPRequestHandler):
   self.send_error(404)
  def do_POST(self):
   p=urlparse(self.path).path
+  if p=="/api/2027/connect":
+   try:
+    n=int(self.headers.get("Content-Length","0"))
+    if not 10<n<=5000:return self.send_json(400,{"error":"Invalid payload"})
+    d=json.loads(self.rfile.read(n))
+    site=str(d.get("site",""))[:300].rstrip("/")+"/"
+    callback=str(d.get("callback",""))[:500]
+    token=str(d.get("token",""))
+    if not re.fullmatch(r"[a-f0-9]{64}",token):return self.send_json(400,{"error":"Invalid pairing token"})
+    wp2027_verify(site,callback,token)
+    with wp2027_conn() as db:
+     db.execute("INSERT OR REPLACE INTO sites(site,title,callback,token,connected) VALUES(?,?,?,?,?)",(site,str(d.get("site_name",""))[:140],callback,token,int(time.time())))
+    return self.send_json(200,{"connected":True,"site":site,"assistant":"سارة","verification":"WordPress authenticated callback"})
+   except Exception as e:
+    print("WP2027_CONNECT",type(e).__name__,str(e)[:150],flush=True)
+    return self.send_json(400,{"error":"Pairing verification failed"})
   if p=="/api/speech/synthesize":
    try:
     n=int(self.headers.get("Content-Length","0"))
