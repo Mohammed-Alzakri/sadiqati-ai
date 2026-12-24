@@ -102,12 +102,50 @@ def quick_site_check(url):
   except urllib.error.HTTPError as e: checks[label]={"status":e.code}
   except Exception as e: checks[label]={"error":type(e).__name__}
  return checks
+def server_status():
+ out={}
+ for name,url in [("مدير الوكلاء",HUB+"/health"),("النموذج المحلي",OLLAMA+"/api/tags")]:
+  try:
+   with urllib.request.urlopen(url,timeout=7) as r:
+    data=json.loads(r.read(30000))
+    out[name]={"status":r.status,"ok":r.status==200}
+    if name=="مدير الوكلاء":
+     for key in ("version","mode","planner"):
+      if key in data:out[name][key]=data[key]
+    else:out[name]["models"]=[x.get("name") for x in data.get("models",[])][:8]
+  except Exception as e:out[name]={"ok":False,"error":type(e).__name__}
+ return out
+def public_github_repo(message):
+ m=re.search(r"https?://github\\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)",message)
+ if not m:return None
+ owner,repo=m.groups()
+ repo=repo.removesuffix(".git")
+ url="https://api.github.com/repos/"+owner+"/"+repo
+ req=urllib.request.Request(url,headers={"Accept":"application/vnd.github+json","User-Agent":"2027m-AgentHub"})
+ try:
+  with urllib.request.urlopen(req,timeout=15) as r:
+   d=json.loads(r.read(150000))
+   return {"repo":d.get("full_name"),"url":d.get("html_url"),"description":d.get("description"),"language":d.get("language"),"branch":d.get("default_branch"),"archived":d.get("archived"),"updated_at":d.get("updated_at"),"stars":d.get("stargazers_count")}
+ except urllib.error.HTTPError as e:return {"repo":owner+"/"+repo,"http_status":e.code,"error":"تعذر قراءة مستودع عام"}
+ except Exception as e:return {"repo":owner+"/"+repo,"error":type(e).__name__}
+
 def answer(message,history=None):
  t=message.strip()[:2500]
  if not t:return []
  targets=choose(t)
  result=[]
  if "ليان" in targets and len(targets)==1:targets=[]
+ if any(k in normalize(t) for k in ["افحص الخادم","فحص الخادم","افحص السيرفر","فحص السيرفر","افحص vps","حاله الخادم","حالة الخادم"]):
+  data=server_status()
+  result.append({"agent":"شهد","role":"مديرة الأتمتة","kind":"tool","text":"نتيجة فحص حالة الخدمات الفعلي:\\n"+json.dumps(data,ensure_ascii=False,indent=2)})
+  result.append({"agent":"ليان","role":"المديرة العامة","kind":"summary","text":"تم فحص واجهات حالة الخدمات على الخادم. النتائج أعلاه توضح الخدمات المستجيبة؛ وهذا لا يثبت سلامة كل مهمة أو موصل."})
+  return result
+ if "github.com/" in t.lower() and any(k in normalize(t) for k in ["افحص","حلل","راجع","مستودع","github","جيت هب"]):
+  data=public_github_repo(t)
+  if data:
+   result.append({"agent":"دانا","role":"مهندسة التكامل","kind":"tool","text":"بيانات المستودع العام من GitHub API:\\n"+json.dumps(data,ensure_ascii=False,indent=2)})
+   result.append({"agent":"ليان","role":"المديرة العامة","kind":"summary","text":"هذه بيانات موثقة من GitHub حول المستودع. لم أقم بتثبيت أدواته أو تعديل المشروع."})
+   return result
  if is_site_check(t):
   u=get_safe_url(t)
   if u:
