@@ -75,7 +75,7 @@ def speak(prompt,history=None,max_tokens=110,on_token=None,deep=False,name=None,
    if msg["role"]=="user":
     msg["images"]=[image];break
  else:model=select_model(deep,name)
- payload={"model":model,"stream":True,"keep_alive":"15m","messages":messages,"options":{"num_predict":max_tokens,"num_ctx":4096 if not deep else 6144,"num_thread":3,"temperature":0.45}}
+ payload={"model":model,"stream":True,"keep_alive":"0","messages":messages,"options":{"num_predict":max_tokens,"num_ctx":2048 if not deep else 3072,"num_thread":3,"temperature":0.45}}
  if model.startswith("qwen3") or model.startswith("deepseek-r1"):payload["think"]=False
  req=urllib.request.Request(OLLAMA+"/api/chat",json.dumps(payload,ensure_ascii=False).encode(),{"Content-Type":"application/json"})
  parts=[]
@@ -245,7 +245,9 @@ def answer(message,history=None,room="ليان",emit=None,voice=False,mode="auto
   try:
    h=(history or [])[-8:]+[{"role":"user","content":t}]
    response=speak(prompt,h,110 if voice else 450,None,mode=="deep",name=room,image=image)
-  except Exception:response="تعذر تشغيل النموذج المحلي أو تحليل الصورة."
+  except Exception as err:
+   print("RIHAM_MODEL_ERROR",type(err).__name__,str(err)[:300],flush=True)
+   response="تعذر تشغيل النموذج المحلي أو تحليل الصورة؛ جاري التحقق من سعة تشغيل النموذج."
   add(room,"reply",response)
   return result
  if room=="جنى":
