@@ -308,11 +308,11 @@ def answer(message,history=None,room="ليان",emit=None,voice=False,mode="auto
   add("ليان","reply",f"بدأ فريق العمل فحص {site}. مؤشر الفحص التقني الأولي {score}%، وليس تقييم جوجل أو ترتيب البحث.")
   add("نور","reply","نتيجة الفحص: "+str(score)+"%. "+ "؛ ".join(k+(" ✓" if v else " يحتاج مراجعة") for k,v in criteria.items())+". "+("محرك SEO المحلي: "+str(seo.get("score"))+"%، زمن الاستجابة "+str(seo.get("response_seconds"))+" ثانية؛ صور بلا وصف "+str(seo.get("images_missing_alt"))+"." if "score" in seo else "محرك SEO المستقل غير متاح.")+" لا تتوفر هنا بيانات Search Console عن الفهرسة أو النقرات.")
   add("هيا","reply",f"حالة الرئيسية: {page.get('status','غير متاحة')}. robots.txt: {robots.get('status','غير متاح')}. خريطة XML: "+("مكتشفة" if sitemap.get("xml_sitemap") else "لم تثبت")+".")
-  search=web_search("site:"+urlparse(site).hostname,True)
+  search=web_search((str(page.get("title","")).split("|")[0].strip() or urlparse(site).hostname)+" منافسين خدمات",True)
   if search.get("available"):
    results=search.get("results",[])[:3]
    titles="؛ ".join(str(x.get("title",""))[:65] for x in results) if results else "لم تُرجع الخدمة نتائج."
-   add("تالا","reply","نتائج البحث العامة المتاحة: "+titles+". هذه ليست إحصاءات Search Console.")
+   add("تالا","reply","نتائج البحث العامة للمقارنة: "+titles+". هذه ليست إحصاءات Search Console ولا إثباتًا للترتيب.")
   else:add("تالا","reply","بيانات المنافسين ونتائج جوجل غير كافية للتحقق عبر محرك البحث الحالي.")
   add("سارة","reply","أولوية التنفيذ: "+("؛ ".join(k for k,v in criteria.items() if not v) or "مراجعة المحتوى وتجربة المستخدم")+". لا تعديل منشور حتى الآن.")
   add("ليان","reply","نور، جهّزي التوصيات. سارة، تابعي إصلاحات الموقع. نوف، جهّزي مسودة المقال للمراجعة.")
