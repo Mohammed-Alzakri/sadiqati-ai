@@ -293,6 +293,66 @@ def answer(message,history=None,room="ليان",emit=None,voice=False,mode="auto
   prompt=f"أنت {room}، {a[1]}. مهارتك: {a[2]}. أجيبي بالعربية مباشرة، ولا تدعي توليد صورة غير مثبت."
   reply(room,prompt,(history or [])[-4:]+[{"role":"user","content":t}],110 if voice else 350,mode=="deep")
   return result
+ # @الفريق and @الفريق@روم: all-team orchestration with a factual work ledger.
+ if room=="ليان" and ("@الفريق" in t or "@الفريق@روم" in t):
+  subject=re.sub(r"@(?:الفريق|روم)","",t).strip()
+  subject=re.sub(r"^ليان[،,:\\s]*","",subject).strip()
+  if not subject:subject="مراجعة الأعمال الحالية وتوزيع مهام الفريق"
+  sites=urls_in(subject)
+  evidence={}
+  if sites:
+   site=sites[0]
+   evidence["seo"]=local_seo_audit(site)
+   evidence["site"]=quick_site_check(site)
+  if any(k in normalize(subject) for k in ("بحث","منافس","جوجل","ترند","معلومات","مصادر")):
+   evidence["search"]=web_search(subject,False)
+  score=evidence.get("seo",{}).get("score")
+  summary=("بدأت غرفة الفريق: "+subject[:170]+". "+("فحص SEO المحلي: "+str(score)+"% (مؤشر داخلي فقط)." if score is not None else "لم تُقَس درجة SEO لهذا الطلب.")+" سأوزع الأدوار وأعرض سجل الأعمال.")
+  add("ليان","reply",summary)
+  tasks=[
+   ("سارة","مراجعة WordPress وتجربة المستخدم وتحديد تعديلات الموقع"),
+   ("نور","تحليل SEO والكلمات المفتاحية والفهرسة"),
+   ("جنى","تجهيز تصور للصور البارزة والمواد المرئية"),
+   ("روان","إعداد تصور الفيديو والسيناريو"),
+   ("لمى","مراجعة المحتوى الصوتي والتعليق"),
+   ("تالا","خطة توزيع المحتوى على منصات التواصل"),
+   ("رغد","مراجعة فرص الحملات الإعلانية"),
+   ("هيا","فحص الموقع والتصفح وتوثيق ما يظهر"),
+   ("دانا","مراجعة الجانب البرمجي والتكامل"),
+   ("ميس","مراجعة جودة النصوص واللغة"),
+   ("رنا","إدارة التنفيذ وتتبع حالة المهام"),
+   ("شهد","تدقيق النتائج والتحقق من الادعاءات"),
+   ("نوف","إعداد مسودة محتوى مناسبة"),
+   ("ريم","متابعة جدول المهام وتلخيص المخرجات"),
+   ("ريهام","تقديم ملاحظات تجربة المستخدم")
+  ]
+  for name,task in tasks:
+   detail=task
+   if name=="نور" and score is not None:
+    missing=evidence["seo"].get("images_missing_alt")
+    detail+="؛ نتيجة الفحص المحلي "+str(score)+"%، صور بدون Alt: "+str(missing)
+   if name=="هيا" and sites:
+    detail+="؛ فحص رابط "+sites[0]+"؛ نتيجة HTTP "+str(evidence.get("seo",{}).get("http_status","غير متاحة"))
+   if name=="تالا" and "search" in evidence:
+    detail+="؛ البحث الخارجي "+("متاح" if evidence["search"].get("available") else "غير متصل")
+   add(name,"handoff","المهمة المسندة: "+detail+" | الحالة: قيد التخطيط، لم يُنفذ تعديل خارجي.")
+  evidence_text=json.dumps(evidence,ensure_ascii=False)[:4500]
+  for name,role in [("نور","خبيرة تحليل وتوصيات SEO"),("سارة","مديرة تنفيذ المواقع"),("نوف","كاتبة المحتوى")]:
+   prompt=("أنت "+name+"، "+role+"، تعملين ضمن فريق ليان. المهمة: "+subject+
+     ". بيانات تم جمعها بالفعل: "+evidence_text+
+     ". قدمي 3 نقاط موجزة، عملية، موثقة بما هو متاح. "
+     "لا تدعي تنفيذ تعديل أو نشر أو الحصول على بيانات Search Console دون دليل. "
+     "إن كنت نوف اكتبي مسودة قصيرة بعنوان مناسب ومقدمة ومخطط مقال، دون ادعاء النشر. "
+     "اجعلي الإجابة مختصرة للغاية.")
+   try:
+    response=speak(prompt,[{"role":"user","content":"قدمي نتيجة عملك الآن."}],190,None,False,name=name).strip()
+    add(name,"reply",response[:1100])
+   except Exception as err:
+    print("TEAM_ROOM_ERROR",name,type(err).__name__,flush=True)
+    add(name,"error","تعذر إكمال هذه المهمة بالنموذج المحلي.")
+  add("رنا","reply","ملخص الأعمال: وُزعت "+str(len(tasks))+" مهمة. الفحص العام ومسودات التوصيات لا تعني تنفيذ تغييرات بالمواقع. يُسجل أي نشر أو تعديل بعد التحقق من نجاح العملية.")
+  add("ليان","reply","ملخص الأعمال جاهز في هذه الغرفة. يمكن متابعة المهام بأوامر جديدة؛ لا توجد عمليات نشر مؤكدة ضمن هذه الدورة.")
+  return result
  # Operational team workflow: independent analysis, evidence, then a draft; never confuse a public audit with Search Console.
  if room=="ليان" and urls_in(t) and any(k in normalize(t) for k in ("فريق","حلل","تحليل","افحص","سيو","seo","ارشف","اصلاح","اصلح","مقال","منافس","تقرير","نفذ","تنفيذ","اعمل")):
   site=urls_in(t)[0]
