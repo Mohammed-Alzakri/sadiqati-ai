@@ -8,8 +8,8 @@ if(!TOKEN||!process.env.WAHA_API_KEY||!process.env.WAHA_B_KEY)throw Error('Missi
 const ROOT='/whatsapp/panel/'+TOKEN,PAIR='/whatsapp/link/'+TOKEN+'/',DIR=process.env.DATA_DIR||'/data';
 fs.mkdirSync(DIR,{recursive:true});
 const MODELS=(process.env.MODELS||'qwen3:1.7b,qwen3:4b,qwen3:8b,gemma3:4b,qwen2.5:7b').split(',');
-const services=(process.env.SITE_SEED||'').split('|').filter(Boolean).map(url=>({url:'https://'+url.replace(/^https?:\/\//,''),name:url.replace(/^https?:\/\//,'')}));
-const defaults=id=>({settings:{name:'ليان واتساب',tone:'ودود وناعم',model:MODELS[0],voice:false,askName:true,greeting:'يا أهلًا وسهلًا 🌷 يسعدني تواصلك معنا! أنا {name}، مساعدة خدمة العملاء. ممكن أعرف اسمك الأول؟',bio:process.env.OWNER_BIO||'',intro:'',instructions:'أجبي بسرعة ولطف، لا تخترعي الأسعار، واقترحي التواصل مع المسؤول عند الحاجة.',voiceStyle:'ar+f3'},knowledge:[],quick:[],sites:id==='a'?services:[],contacts:{},messages:[],tasks:[],appointments:[]});
+const services=(process.env.SITE_SEED||'').split('|').filter(Boolean).map(row=>{let [url,name,description]=row.split('~');return {url:'https://'+url.replace(/^https?:\/\//,''),name:name||url,description:description||''}});
+const defaults=id=>({settings:{name:id==='a'?'أماني':'أماني — الحساب الثاني',tone:'ودود وناعم',model:MODELS[0],voice:false,askName:true,greeting:'يا أهلًا وسهلًا 🌷 يسعدني تواصلك معنا! أنا {name}، مساعدة خدمة العملاء. ممكن أعرف اسمك الأول؟',bio:process.env.OWNER_BIO||'',intro:'',instructions:'أجبي بسرعة ولطف، لا تخترعي الأسعار، واقترحي التواصل مع المسؤول عند الحاجة.',voiceStyle:'ar+f3'},knowledge:[],quick:[],sites:id==='a'?services:[],contacts:{},messages:[],tasks:[],appointments:[]});
 function load(id){try{return {...defaults(id),...JSON.parse(fs.readFileSync(path.join(DIR,id+'.json'),'utf8'))}}catch{return defaults(id)}}
 const accts={a:{id:'a',port:3017,key:process.env.WAHA_API_KEY},b:{id:'b',port:3027,key:process.env.WAHA_B_KEY}};
 for(const a of Object.values(accts)){a.data=load(a.id);a.enabled=false;a.ready=false;a.since=0;a.seen=new Set();a.queue=Promise.resolve();a.error='';a.me='';a.status='UNKNOWN';}
