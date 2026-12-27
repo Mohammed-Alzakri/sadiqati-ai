@@ -6,6 +6,7 @@ from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from urllib.parse import urlparse
 ROOT=pathlib.Path(os.getenv("JANA_DATA","/data"));ROOT.mkdir(parents=True,exist_ok=True)
 FILES=ROOT/"images";FILES.mkdir(exist_ok=True);os.chmod(ROOT,0o700);os.chmod(FILES,0o700)
+QUEUE_WAKE=threading.Event()
 DB=ROOT/"jana.sqlite3"; STATIC=pathlib.Path(os.getenv("JANA_STATIC","/app"))
 IMAGE=os.getenv("JANA_IMAGE_URL","http://127.0.0.1:8190");OLLAMA=os.getenv("JANA_OLLAMA_URL","http://127.0.0.1:11434")
 ORIGINS={"https://team.mzak.tech","https://mzak.tech"};COOKIE="jana_device"
@@ -72,8 +73,9 @@ def public_job(row):
 def queue_loop():
  while True:
   try:
+   QUEUE_WAKE.clear()
    with conn() as c:job=c.execute("SELECT * FROM jobs WHERE status IN ('queued','working') ORDER BY CASE status WHEN 'working' THEN 0 ELSE 1 END,created,id LIMIT 1").fetchone()
-   if not job:time.sleep(1);continue
+   if not job:QUEUE_WAKE.wait(5);continue
    id=job["id"]
    if int(time.time())-job["created"]>3600:update_job(id,status="failed",error="انتهت مهلة المهمة. أعد إرسال الوصف.");continue
    if job["status"]=="queued":
@@ -95,7 +97,7 @@ def queue_loop():
     elif code==200 and d.get("state")=="failed":update_job(id,status="failed",error=str(d.get("error","تعذر التوليد"))[:200])
     elif code==200:update_job(id,progress=max(0,min(99,int(d.get("progress",0)))))
     elif code==404:update_job(id,status="failed",error="لم تعد المهمة متاحة في المحرك.")
-    time.sleep(1)
+    time.sleep(0.5)
   except Exception as e:
    print("JANA_QUEUE_ERROR",type(e).__name__,flush=True);time.sleep(3)
 class Handler(BaseHTTPRequestHandler):
@@ -147,7 +149,7 @@ class Handler(BaseHTTPRequestHandler):
    if p=="/api/jana/jobs":
     d=self.body(24000);prompt=str(d.get("prompt","")).strip()[:2000]
     if not prompt:raise ValueError("اكتب وصف الصورة")
-    width,height=int(d.get("width",512)),int(d.get("height",512));steps=int(d.get("steps",12));cfg=float(d.get("cfg",7))
+    width,height=int(d.get("width",512)),int(d.get("height",512));steps=int(d.get("steps",9 if d.get("model")=="Alibaba Z-Image-Turbo" else 8));cfg=float(d.get("cfg",7))
     if any(v<256 or v>768 or v%64 for v in (width,height)) or not 4<=steps<=20 or not 1<=cfg<=12:raise ValueError("إعدادات الصورة غير صالحة")
     count=max(1,min(4,int(d.get("count",1))))
     payload={"prompt":prompt,"model":str(d.get("model","auto"))[:120],"style":str(d.get("style","realistic"))[:30],"negative":str(d.get("negative",""))[:500],"width":width,"height":height,"steps":steps,"cfg":cfg,"seed":d.get("seed")}
@@ -157,6 +159,7 @@ class Handler(BaseHTTPRequestHandler):
      if c.execute("SELECT COUNT(*) FROM jobs WHERE status IN ('queued','working')").fetchone()[0]+count>30:return self.send_json(429,{"error":"قائمة التصميم ممتلئة مؤقتًا"})
      for _ in range(count):
       id=secrets.token_hex(16);ids.append(id);c.execute("INSERT INTO jobs VALUES(?,?,?,?,?,?,?,?,?,?)",(id,now,prompt,json.dumps(payload,ensure_ascii=False),"queued",0,"","","",now))
+    QUEUE_WAKE.set()
     return self.send_json(202,{"jobs":ids})
    if p=="/api/jana/upload":
     d=self.body(16500000);raw=base64.b64decode(d["image"],validate=True)
