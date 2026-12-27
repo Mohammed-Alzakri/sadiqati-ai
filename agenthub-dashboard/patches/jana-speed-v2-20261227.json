@@ -1,0 +1,87 @@
+{
+  "description": "Surgical update for existing Jana live v2 gateway and ui-v3. Apply only to files matching the Git blob SHA preconditions. Does not alter activation or gallery.",
+  "version": "20261227-speed",
+  "files": [
+    {
+      "kind": "gateway",
+      "name": "jana_gateway_v2.py",
+      "expected_git_blob": "f24b7f1fef4dec6139db6dbe832130dbf65e67cc",
+      "replacements": [
+        [
+          "QUEUE_LOCK=threading.RLock()",
+          "QUEUE_LOCK=threading.RLock()\nQUEUE_WAKE=threading.Event()"
+        ],
+        [
+          "   retry_cancellations()\n   with conn() as c:job=",
+          "   QUEUE_WAKE.clear()\n   retry_cancellations()\n   with conn() as c:job="
+        ],
+        [
+          "if not job:time.sleep(1);continue",
+          "if not job:QUEUE_WAKE.wait(3);continue"
+        ],
+        [
+          "\"fast_profile\":{\"width\":384,\"height\":384,\"steps\":8},\"version\":\"20261226-fast\"",
+          "\"fast_profile\":{\"width\":384,\"height\":384,\"steps\":6},\"quality_profile\":{\"width\":512,\"height\":512,\"steps\":12},\"version\":\"20261227-speed\""
+        ],
+        [
+          "width,height=int(d.get(\"width\",512)),int(d.get(\"height\",512));steps=int(d.get(\"steps\",12));cfg=float(d.get(\"cfg\",7))",
+          "preset_size=384 if p.endswith(\"/jobs\") and d.get(\"model\")!=\"Alibaba Z-Image-Turbo\" else 512\n    preset_steps=9 if d.get(\"model\")==\"Alibaba Z-Image-Turbo\" else 6 if p.endswith(\"/jobs\") else 12\n    width,height=int(d.get(\"width\",preset_size)),int(d.get(\"height\",preset_size));steps=int(d.get(\"steps\",preset_steps));cfg=float(d.get(\"cfg\",7))"
+        ],
+        [
+          "    return self.send_json(202,{\"jobs\":ids})",
+          "    QUEUE_WAKE.set()\n    return self.send_json(202,{\"jobs\":ids})"
+        ]
+      ]
+    },
+    {
+      "kind": "ui",
+      "name": "photo-studio.js",
+      "expected_git_blob": "6292c97202d78798e8b5a73630aa032bab21414c",
+      "replacements": [
+        [
+          "mode==='fast'?'8':mode==='balanced'?'12':turbo?'9':'12'",
+          "mode==='ultra'?'6':mode==='fast'?'8':mode==='balanced'?'12':turbo?'9':'12'"
+        ],
+        [
+          "if(mode==='fast'||mode==='balanced'){",
+          "if(mode==='ultra'||mode==='fast'||mode==='balanced'){"
+        ],
+        [
+          "const cap=mode==='fast'?384:512,",
+          "const cap=mode==='ultra'||mode==='fast'?384:512,"
+        ],
+        [
+          "$('photoSteps').value=mode==='fast'?'8':'12';",
+          "$('photoSteps').value=mode==='ultra'?'6':mode==='fast'?'8':'12';"
+        ],
+        [
+          "['fast','balanced','custom'].includes(p.mode)",
+          "['ultra','fast','balanced','custom'].includes(p.mode)"
+        ],
+        [
+          "if(engineCpu&&!speedInitialized)applySpeedPreset('fast',false);",
+          "if(engineCpu&&!speedInitialized)applySpeedPreset('ultra',false);"
+        ],
+        [
+          "<option value=\"fast\">سريع · حتى 384×384 • 8 خطوات</option>",
+          "<option value=\"ultra\">سريع جدًا · حتى 384×384 • 6 خطوات</option><option value=\"fast\">سريع · حتى 384×384 • 8 خطوات</option>"
+        ],
+        [
+          "توليد الصور على معالج الخادم. السريع أخف، وتُقرب الأبعاد لأقرب مضاعف 64 مع الحفاظ على النسبة قدر الإمكان.",
+          "توليد CPU: «سريع جدًا» يقلل الخطوات وقد يخفض التفاصيل. اختر «متوازن» أو إعداداتك للجودة الأعلى."
+        ]
+      ]
+    },
+    {
+      "kind": "ui",
+      "name": "index.html",
+      "expected_git_blob": "bf01f70ded4d4cb1286de46b6a9bd4830617d2a5",
+      "replacements": [
+        [
+          "photo-studio.js?v=jana-fast-text-20261226",
+          "photo-studio.js?v=jana-speed-20261227"
+        ]
+      ]
+    }
+  ]
+}
