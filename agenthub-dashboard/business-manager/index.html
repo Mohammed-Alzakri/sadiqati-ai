@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b1829"><title>نِبراس | إدارة الأعمال</title><link rel="stylesheet" href="/business/style.css"><script defer src="/business/app.js"></script></head>
+<body>
+<div class="layout">
+<aside id="sidebar">
+ <a class="brand" href="/"><span class="mark">ن</span><div><strong>نِبراس AI</strong><small>إدارة أعمال محمد الزكري</small></div></a>
+ <nav aria-label="الأقسام">
+ <button data-view="overview" class="active"><span>◫</span> نظرة عامة</button>
+ <button data-view="whatsapp"><span>◉</span> إدارة واتساب</button>
+ <button data-view="clients"><span>♙</span> قائمة العملاء</button>
+ <button data-view="sites"><span>◎</span> مواقعي</button>
+ <button data-view="tasks"><span>✓</span> متابعة الأعمال</button>
+ </nav>
+ <a class="back" href="/">العودة لفريق 2027m</a>
+</aside>
+<div class="shade" id="shade" hidden></div>
+<main>
+ <header><button id="menu" class="secondary" aria-label="القائمة الجانبية" aria-expanded="false">☰</button><div><small>مديرة الأعمال</small><h1 id="title">نظرة عامة</h1></div><button class="primary" id="new-client">＋ إضافة عميل</button></header>
+ <div id="notice" role="status" aria-live="polite" hidden></div>
+ <section id="overview" class="view">
+  <div class="welcome"><div><h2>متابعة أعمالك وعملائك</h2><p>العملاء والمواقع والمستحقات والمهام في لوحة واحدة.</p></div><button class="primary" data-open="clients">قائمة العملاء</button></div>
+  <div class="metrics" id="metrics"></div><h2>ملخص المستحقات حسب العملة</h2><div class="cards" id="totals"></div>
+  <h2>المتابعات القادمة</h2><div class="list" id="upcoming"></div>
+ </section>
+ <section id="whatsapp" class="view" hidden>
+  <div class="row wrap"><button class="primary" data-account="a">نِبراس · حساب الأعمال</button><button class="secondary" data-account="b">أماني · الحساب العام</button><a class="link" id="open-wa" href="/whatsapp/panel/?account=a" target="_blank" rel="noopener">فتح واجهة واتساب</a></div>
+  <iframe title="إدارة حساب واتساب الحالي" id="wa-frame" referrerpolicy="same-origin"></iframe>
+ </section>
+ <section id="clients" class="view" hidden>
+  <div class="toolbar"><input type="search" id="client-search" placeholder="ابحث بالاسم، الرقم، الموقع" aria-label="بحث عن عميل"><select id="client-filter" aria-label="الموقع"></select><button class="secondary" id="phone-add">إضافة من سجل الهاتف</button><button class="primary" id="client-add">＋ عميل</button></div>
+  <div id="client-list" class="list"></div>
+ </section>
+ <section id="sites" class="view" hidden><div class="toolbar"><input type="search" id="site-search" aria-label="بحث عن موقع" placeholder="ابحث باسم الموقع أو النطاق"><button class="primary" id="site-add">＋ إضافة موقع</button></div><div id="site-list" class="cards"></div></section>
+ <section id="tasks" class="view" hidden><div class="toolbar"><select id="task-filter" aria-label="حالة المهمة"><option value="">كل الحالات</option><option>جديد</option><option>قيد العمل</option><option>بانتظار العميل</option><option>مكتمل</option></select><button class="primary" id="task-add">＋ متابعة جديدة</button></div><div class="list" id="task-list"></div><h2>سجل أعمال الفريق على VPS</h2><div id="work-list" class="list"></div></section>
+</main></div>
+<dialog id="client-dialog"><form id="client-form"><div class="dialog-heading"><h2 id="client-title">إضافة عميل</h2><button type="button" class="close" data-close="client-dialog" aria-label="إغلاق">×</button></div><input type="hidden" name="id">
+ <button type="button" id="contact-picker" class="secondary">اختيار من جهات اتصال الهاتف</button>
+ <input type="file" id="vcard" accept=".vcf,text/vcard,text/x-vcard" hidden>
+ <button type="button" id="vcard-button" class="secondary">استيراد جهة اتصال VCF</button><p class="muted" id="contact-message" hidden></p>
+ <div class="form-grid"><label>اسم العميل<input name="name" autocomplete="name" required maxlength="160"></label><label>رقم الهاتف<input name="phone" type="tel" autocomplete="tel" required maxlength="60" dir="ltr"></label>
+ <label class="wide">موقع العميل / العنوان<input name="location" placeholder="المدينة، الحي أو رابط الموقع الجغرافي"></label><label class="wide">الموقع الإلكتروني المرتبط<select name="site" id="client-site"></select></label>
+ <label>العملة<select name="currency"><option>SAR</option><option>YER</option><option>USD</option><option>AED</option><option>EUR</option><option>KWD</option><option>QAR</option><option>OMR</option><option>BHD</option></select></label>
+ <label>حالة العميل<select name="status"><option>جديد</option><option>قيد العمل</option><option>بانتظار العميل</option><option>مكتمل</option></select></label>
+ <label>المبلغ المتفق عليه<input name="agreed" type="number" min="0" max="999999999.99" step=".01" value="0" required></label><label>المدفوع<input name="paid" type="number" min="0" max="999999999.99" step=".01" value="0" required></label>
+ <div class="balance wide"><span>المتبقي تلقائيًا</span><strong id="remaining">0</strong></div><label class="wide">ملاحظات وتفاصيل العمل<textarea name="notes" rows="3"></textarea></label></div>
+ <div class="row"><button class="primary" type="submit">حفظ العميل</button><button type="button" class="secondary" data-close="client-dialog">إلغاء</button></div></form></dialog>
+<dialog id="site-dialog"><form id="site-form"><div class="dialog-heading"><h2>إضافة موقع</h2><button type="button" class="close" data-close="site-dialog">×</button></div><label>اسم الموقع<input name="name" required></label><label>الدومين أو الرابط<input name="url" required dir="ltr"></label><button type="submit" class="primary">حفظ الموقع</button></form></dialog>
+<dialog id="task-dialog"><form id="task-form"><div class="dialog-heading"><h2>متابعة العمل</h2><button type="button" class="close" data-close="task-dialog">×</button></div><input type="hidden" name="id"><label>عنوان المهمة<input name="title" required></label><label>العميل<select name="client_id" id="task-client"></select></label><label>الموقع<select name="site" id="task-site"></select></label><div class="form-grid"><label>تاريخ المتابعة<input name="due" type="date"></label><label>الحالة<select name="status"><option>جديد</option><option>قيد العمل</option><option>بانتظار العميل</option><option>مكتمل</option></select></label></div><label>ملاحظات<textarea name="notes" rows="3"></textarea></label><button class="primary" type="submit">حفظ المتابعة</button></form></dialog>
+</body></html>
